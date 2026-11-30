@@ -162,94 +162,198 @@ export function drawClock(ctx, o = {}) {
 }
 
 /* ———————————————————— 日历卡 ———————————————————— */
+/* 一整页月历：日一二三四五六 七列；hole 表示“星期天”整列被撕掉 */
 export function drawCalendar(ctx, o = {}) {
   const {
     x = 280, y = 1330, w = 300, h = 370, rot = -0.08, alpha = 1,
-    hole = 0, holeGlow = 0, warm = 0, label = '星期日', big = '日',
+    hole = 0, holeGlow = 0,
   } = o;
   if (alpha <= 0) return;
+  const k = w / 300;
   ctx.save();
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y); ctx.rotate(rot);
 
+  // 纸卡
   ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 14;
   ctx.fillStyle = PAPER;
   rrect(ctx, -w / 2, -h / 2, w, h, 10); ctx.fill();
   ctx.shadowColor = 'transparent';
-
-  ctx.fillStyle = lin(ctx, 0, -h / 2, 0, h / 2, [[0, 'rgba(255,252,242,0.9)'], [1, 'rgba(214,200,176,0.6)']]);
+  ctx.fillStyle = lin(ctx, 0, -h / 2, 0, h / 2, [[0, 'rgba(255,252,242,0.92)'], [1, 'rgba(212,198,172,0.62)']]);
   rrect(ctx, -w / 2, -h / 2, w, h, 10); ctx.fill();
 
   // 装订孔
-  ctx.fillStyle = 'rgba(90,76,58,0.5)';
+  ctx.fillStyle = 'rgba(90,76,58,0.48)';
   for (let i = -2; i <= 2; i++) {
-    ctx.beginPath(); ctx.arc(i * w * 0.17, -h / 2 + 18, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(i * w * 0.17, -h / 2 + 15 * k, 4.4 * k, 0, Math.PI * 2); ctx.fill();
   }
-  // 红色页眉
-  ctx.fillStyle = 'rgba(156,52,40,0.92)';
-  rrect(ctx, -w / 2, -h / 2, w, 52, 8);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(156,52,40,0.92)';
-  ctx.fillRect(-w / 2, -h / 2 + 34, w, 18);
-  text(ctx, '十月', -w / 2 + 22, -h / 2 + 27, { size: 24, font: 'SerifSC', color: 'rgba(255,242,224,0.95)', align: 'left' });
-  text(ctx, '2026', w / 2 - 22, -h / 2 + 27, { size: 17, font: 'sans-serif', color: 'rgba(255,238,220,0.72)', align: 'right' });
-  // 星期标签
-  text(ctx, label, 0, -h / 2 + 82, { size: 24, font: 'SerifSC', color: 'rgba(150,54,42,0.9)', spacing: 6 });
 
-  // 淡淡的日期网格
-  ctx.save();
-  ctx.strokeStyle = 'rgba(140,118,90,0.16)'; ctx.lineWidth = 1;
-  const gw = (w - 56) / 7;
+  // 红色页眉：十月 2026
+  const headH = h * 0.155;
+  ctx.fillStyle = 'rgba(156,52,40,0.93)';
+  rrect(ctx, -w / 2, -h / 2, w, headH, 8); ctx.fill();
+  ctx.fillRect(-w / 2, -h / 2 + headH * 0.55, w, headH * 0.45);
+  text(ctx, '十月', -w / 2 + 18 * k, -h / 2 + headH * 0.52, {
+    size: 29 * k, font: 'SerifSC', color: 'rgba(255,242,224,0.96)', align: 'left', spacing: 2 * k,
+  });
+  text(ctx, '2026', w / 2 - 18 * k, -h / 2 + headH * 0.54, {
+    size: 16 * k, font: 'sans-serif', color: 'rgba(255,238,220,0.72)', align: 'right', spacing: 1 * k,
+  });
+
+  // 列布局
+  const pad = 20 * k;
+  const gridX0 = -w / 2 + pad;
+  const gridW = w - pad * 2;
+  const colW = gridW / 7;
+  const weekY = -h / 2 + headH + 27 * k;
+
+  // 星期标题：日 一 二 三 四 五 六
+  const torn = hole > 0.05;
+  const labels = ['日', '一', '二', '三', '四', '五', '六'];
+  for (let c = 0; c < 7; c++) {
+    if (torn && c === 0) continue;
+    text(ctx, labels[c], gridX0 + colW * (c + 0.5), weekY, {
+      size: 18 * k, font: 'SerifSC',
+      color: c === 0 ? 'rgba(156,52,40,0.96)' : 'rgba(70,54,40,0.72)',
+      spacing: 0,
+      weight: c === 0 ? '600' : '',
+    });
+  }
+  ctx.strokeStyle = 'rgba(140,118,90,0.28)'; ctx.lineWidth = Math.max(1, 1.1 * k);
+  ctx.beginPath();
+  ctx.moveTo(gridX0, weekY + 15 * k); ctx.lineTo(gridX0 + gridW, weekY + 15 * k);
+  ctx.stroke();
+
+  // 日期网格
+  const gridTop = weekY + 25 * k;
+  const gridBot = h / 2 - 18 * k;
+  const rowH = (gridBot - gridTop) / 5;
+  ctx.strokeStyle = 'rgba(140,118,90,0.17)'; ctx.lineWidth = Math.max(1, 1.05 * k);
   for (let c = 0; c <= 7; c++) {
     ctx.beginPath();
-    ctx.moveTo(-w / 2 + 28 + c * gw, -h / 2 + 108);
-    ctx.lineTo(-w / 2 + 28 + c * gw, h / 2 - 22);
+    ctx.moveTo(gridX0 + c * colW, gridTop);
+    ctx.lineTo(gridX0 + c * colW, gridBot);
     ctx.stroke();
   }
-  for (let rIdx = 0; rIdx < 4; rIdx++) {
+  for (let r = 0; r <= 5; r++) {
     ctx.beginPath();
-    ctx.moveTo(-w / 2 + 28, -h / 2 + 108 + rIdx * (h - 130) / 3.2);
-    ctx.lineTo(w / 2 - 28, -h / 2 + 108 + rIdx * (h - 130) / 3.2);
+    ctx.moveTo(gridX0, gridTop + r * rowH);
+    ctx.lineTo(gridX0 + gridW, gridTop + r * rowH);
     ctx.stroke();
   }
-  ctx.restore();
 
-  // 大“日”
-  const gy = 26;
-  if (hole < 0.98) {
-    const burn = clamp(hole);
-    ctx.save();
-    ctx.globalAlpha *= 1 - burn;
-    text(ctx, big, 0, gy + 20, { size: 150, font: 'serif', color: 'rgba(58,44,32,0.9)', weight: '600' });
-    ctx.restore();
+  // 日期数字：2026-10-01 是周四，所以 1 号落在第五列
+  const offset = 4;
+  for (let d = 1; d <= 31; d++) {
+    const idx = offset + d - 1;
+    const r = Math.floor(idx / 7), c = idx % 7;
+    if (r > 4) continue;
+    if (torn && c === 0) continue;
+    text(ctx, String(d), gridX0 + colW * (c + 0.5), gridTop + rowH * (r + 0.5), {
+      size: 15 * k, font: 'sans-serif',
+      color: c === 0 ? 'rgba(158,54,42,0.72)' : 'rgba(70,54,40,0.5)',
+      spacing: 0,
+    });
   }
+
+  // 被撕掉的“星期天”整列
   if (hole > 0.02) {
-    const k = smooth(hole);
-    const bw = w * 0.52 * (0.55 + 0.45 * k), bh = h * 0.46 * (0.55 + 0.45 * k);
+    const kk = smooth(hole);
+    const hx0 = gridX0 - 1.5 * k;
+    const hx1 = gridX0 + colW * (0.25 + 0.76 * kk);
+    const top = weekY - 20 * k;
+    const bot = h / 2 - 8 * k;
+    const rr = mulberry32(77);
+    const pts = [];
+    const j = () => (rr() - 0.5);
+    for (let i = 0; i <= 5; i++) {
+      pts.push([lerp(hx0, hx1, i / 5) + j() * 3 * k, top + j() * 5 * k]);
+    }
+    for (let i = 1; i <= 12; i++) {
+      pts.push([hx1 + j() * 6 * k, lerp(top, bot, i / 12)]);
+    }
+    for (let i = 4; i >= 0; i--) {
+      pts.push([lerp(hx0, hx1, i / 5) + j() * 3 * k, bot + j() * 6 * k]);
+    }
+    for (let i = 11; i >= 0; i--) {
+      pts.push([hx0 + j() * 5 * k, lerp(top, bot, i / 12)]);
+    }
     ctx.save();
     ctx.beginPath();
-    // 不规则撕裂边
-    const rr = mulberry32(77);
-    ctx.moveTo(-bw / 2, -bh / 2);
-    const steps = 9;
-    for (let i = 1; i <= steps; i++) ctx.lineTo(-bw / 2 + (bw * i) / steps, -bh / 2 + (rr() - 0.5) * 10);
-    for (let i = 1; i <= steps; i++) ctx.lineTo(bw / 2 + (rr() - 0.5) * 8, -bh / 2 + (bh * i) / steps);
-    for (let i = 1; i <= steps; i++) ctx.lineTo(bw / 2 - (bw * i) / steps, bh / 2 + (rr() - 0.5) * 10);
-    for (let i = 1; i <= steps; i++) ctx.lineTo(-bw / 2 + (rr() - 0.5) * 8, bh / 2 - (bh * i) / steps);
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(14,12,12,0.88)';
+    ctx.fillStyle = `rgba(9,8,10,${Math.min(1, 0.98 * kk)})`;
     ctx.fill();
-    ctx.strokeStyle = `rgba(255,190,110,${0.22 + holeGlow * 0.55})`;
-    ctx.lineWidth = 2 + holeGlow * 2;
+
+    if (holeGlow > 0.01) {
+      ctx.save();
+      ctx.clip();
+      const gg = radial(ctx, gridX0 + colW * 0.5, (top + bot) / 2, colW * 5.5, [
+        [0, `rgba(255,198,112,${0.6 * holeGlow})`],
+        [0.45, `rgba(255,170,80,${0.22 * holeGlow})`],
+        [1, 'rgba(255,160,70,0)'],
+      ]);
+      ctx.fillStyle = gg;
+      ctx.fillRect(hx0 - colW * 3, top, colW * 7, bot - top);
+      ctx.restore();
+    }
+
+    // 撕口的亮纸纤维
+    ctx.strokeStyle = `rgba(252,246,232,${0.5 + 0.35 * holeGlow})`;
+    ctx.lineWidth = 2.1 * k;
+    ctx.lineJoin = 'round';
     ctx.stroke();
-    if (holeGlow > 0.01) glow(ctx, 0, gy, 130, 'rgba(255,186,92,1)', holeGlow * 0.6);
+    ctx.strokeStyle = 'rgba(90,72,50,0.45)';
+    ctx.lineWidth = 0.9 * k;
+    ctx.stroke();
+
+    // 几片挂在撕口上的碎纸
+    ctx.fillStyle = 'rgba(240,232,216,0.9)';
+    for (let i = 0; i < 4; i++) {
+      const py = lerp(top + 30 * k, bot - 20 * k, i / 3);
+      const px = hx1 - (i % 2 ? 7 : -6) * k;
+      ctx.save();
+      ctx.translate(px, py); ctx.rotate(-0.3 + i * 0.35);
+      ctx.fillRect(-3 * k, 0, 6 * k, (8 + i * 2) * k);
+      ctx.restore();
+    }
     ctx.restore();
   }
+
   // 纸张边缘压暗
-  ctx.strokeStyle = 'rgba(120,96,66,0.25)';
+  ctx.strokeStyle = 'rgba(120,96,66,0.28)';
   ctx.lineWidth = 2;
   rrect(ctx, -w / 2 + 1, -h / 2 + 1, w - 2, h - 2, 9);
   ctx.stroke();
+  ctx.restore();
+}
+
+/* ———————————————————— 纸飞机（童年道具） ———————————————————— */
+export function drawPaperPlane(ctx, x, y, scale = 1, rot = 0, alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale);
+  // 上翼
+  ctx.fillStyle = 'rgba(244,238,224,0.97)';
+  ctx.beginPath();
+  ctx.moveTo(-38, 2); ctx.lineTo(34, -19); ctx.lineTo(7, 1);
+  ctx.closePath(); ctx.fill();
+  // 下翼
+  ctx.fillStyle = 'rgba(224,214,194,0.95)';
+  ctx.beginPath();
+  ctx.moveTo(-38, 2); ctx.lineTo(7, 1); ctx.lineTo(34, 20);
+  ctx.closePath(); ctx.fill();
+  // 折痕
+  ctx.strokeStyle = 'rgba(96,80,58,0.4)'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-38, 2); ctx.lineTo(7, 1); ctx.lineTo(34, -19);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-38, 2); ctx.lineTo(7, 1); ctx.lineTo(34, 20);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,250,238,0.55)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-38, 2); ctx.lineTo(28, -14); ctx.stroke();
   ctx.restore();
 }
 
@@ -268,7 +372,7 @@ const DRAWERS = (() => {
 })();
 
 export function drawDrawerWall(ctx, o = {}) {
-  const { x = 540, y = 660, w = 900, h = 780, alpha = 1, glowCell = -1, glowA = 0, t = 0 } = o;
+  const { x = 540, y = 660, w = 900, h = 780, alpha = 1, glowCell = -1, glowA = 0, t = 0, open = 0 } = o;
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
@@ -320,6 +424,43 @@ export function drawDrawerWall(ctx, o = {}) {
       ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(dx, dy + 12); ctx.lineTo(dx, dy); ctx.lineTo(dx + dw, dy); ctx.stroke();
       ctx.beginPath(); ctx.arc(cx, cy, 44 + Math.sin(t * 3) * 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 打开的抽屉：店长从这里取出怀表
+  if (open > 0.01 && glowCell >= 0) {
+    const d = DRAWERS[glowCell];
+    if (d) {
+      const dx = x - w / 2 + gap + d.c * (dw + gap) + d.jx;
+      const dy = y - h / 2 + gap + d.r * (dh + gap);
+      const cx = dx + dw / 2, cy = dy + dh / 2;
+      const pull = open * dh * 0.62;
+      ctx.save();
+      // 洞口
+      ctx.fillStyle = '#0a0705';
+      rrect(ctx, dx, dy, dw, dh, 3); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); rrect(ctx, dx, dy, dw, dh, 3); ctx.clip();
+      const ig = radial(ctx, cx, cy + dh * 0.1, dw * 1.15, [
+        [0, `rgba(255,206,130,${0.55 * open})`],
+        [0.5, `rgba(230,150,70,${0.18 * open})`],
+        [1, 'rgba(180,110,50,0)'],
+      ]);
+      ctx.fillStyle = ig; ctx.fillRect(dx, dy, dw, dh);
+      ctx.restore();
+      // 抽出的抽屉体
+      ctx.translate(0, pull);
+      ctx.fillStyle = '#1b120c';
+      rrect(ctx, dx, dy, dw, dh, 3); ctx.fill();
+      ctx.strokeStyle = `rgba(255,214,150,${0.45 * open})`;
+      ctx.lineWidth = 2;
+      rrect(ctx, dx + 4, dy + 4, dw - 8, dh - 8, 2); ctx.stroke();
+      // 面板
+      ctx.fillStyle = lin(ctx, dx, dy + dh * 0.4, dx, dy + dh, [[0, `rgba(${74 * d.tint | 0},${54 * d.tint | 0},${40 * d.tint | 0},1)`], [1, '#2a1e17']]);
+      rrect(ctx, dx, dy + dh * 0.42, dw, dh * 0.58, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(190,150,96,0.5)';
+      rrect(ctx, cx - 17, dy + dh * 0.72, 34, 7, 3.5); ctx.fill();
       ctx.restore();
     }
   }

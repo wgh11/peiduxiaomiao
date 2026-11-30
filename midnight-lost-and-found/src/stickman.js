@@ -58,6 +58,7 @@ export function drawStick(ctx, o = {}) {
     pose = 'stand', child = 0, time = 0, scarfFlow = 1, scarf = 1,
     color = IVORY, lineW = 9, shadow = 0, glowA = 0, lookUp = 0,
     armL = null, armR = null, revive = 1,
+    hat = 0, monocle = 0, beard = 0,
   } = o;
 
   ctx.save();
@@ -171,6 +172,46 @@ export function drawStick(ctx, o = {}) {
   // 头部与颈的连接
   ctx.beginPath(); ctx.moveTo(neckX, neckY - 2); ctx.lineTo(hdX, hdY + headR * 0.55); ctx.stroke();
 
+  // —— 白胡子（店长）：挂在下巴上，让剪影一眼认出是老人
+  if (beard > 0.01) {
+    ctx.save();
+    ctx.globalAlpha *= clamp(beard);
+    ctx.fillStyle = 'rgba(233,225,209,0.97)';
+    ctx.strokeStyle = 'rgba(84,74,60,0.32)';
+    ctx.lineWidth = lw * 0.16;
+    ctx.beginPath();
+    ctx.moveTo(hdX - headR * 0.62, hdY + headR * 0.18);
+    ctx.bezierCurveTo(
+      hdX - headR * 0.84, hdY + headR * 1.12,
+      hdX - headR * 0.18, hdY + headR * 1.62,
+      hdX + headR * 0.16, hdY + headR * 1.5,
+    );
+    ctx.bezierCurveTo(
+      hdX + headR * 0.74, hdY + headR * 1.08,
+      hdX + headR * 0.78, hdY + headR * 0.4,
+      hdX + headR * 0.6, hdY + headR * 0.15,
+    );
+    ctx.quadraticCurveTo(hdX, hdY + headR * 0.74, hdX - headR * 0.62, hdY + headR * 0.18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // 胡须纹理
+    ctx.strokeStyle = 'rgba(130,116,94,0.28)';
+    ctx.lineWidth = lw * 0.07;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(hdX + i * headR * 0.16, hdY + headR * 0.9);
+      ctx.quadraticCurveTo(hdX + i * headR * 0.24, hdY + headR * 1.2, hdX + i * headR * 0.12, hdY + headR * 1.4);
+      ctx.stroke();
+    }
+    // 上唇短须
+    ctx.fillStyle = 'rgba(242,236,222,0.95)';
+    ctx.beginPath();
+    ctx.ellipse(hdX + headR * 0.05, hdY + headR * 0.36, headR * 0.36, headR * 0.13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // 眼睛：极小的暗点，给一点生命感（朝向决定位置）
   ctx.save();
   ctx.fillStyle = 'rgba(20,22,30,0.62)';
@@ -178,6 +219,56 @@ export function drawStick(ctx, o = {}) {
   ctx.ellipse(hdX + headR * 0.42, hdY - headR * 0.05, 1.8, 2.4, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+
+  // —— 圆眼镜（单目铜镜）：店长的第二个识别符号
+  if (monocle > 0.01) {
+    ctx.save();
+    ctx.globalAlpha *= clamp(monocle);
+    const ex = hdX + headR * 0.40, ey = hdY - headR * 0.04;
+    ctx.strokeStyle = 'rgba(224,188,120,0.95)';
+    ctx.lineWidth = Math.max(1.6, lw * 0.16);
+    ctx.beginPath(); ctx.arc(ex, ey, headR * 0.33, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(214,232,255,0.13)';
+    ctx.beginPath(); ctx.arc(ex, ey, headR * 0.30, 0, Math.PI * 2); ctx.fill();
+    // 细链垂到胸前
+    ctx.strokeStyle = 'rgba(224,188,120,0.55)';
+    ctx.lineWidth = Math.max(1, lw * 0.085);
+    ctx.beginPath();
+    ctx.moveTo(ex + headR * 0.26, ey + headR * 0.20);
+    for (let i = 1; i <= 5; i++) {
+      ctx.lineTo(ex + headR * 0.26 + Math.sin(i * 1.5) * headR * 0.06, ey + headR * 0.20 + i * headR * 0.22);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // —— 鸭舌帽（店长）：帽冠 + 前伸帽檐，剪影明显
+  if (hat > 0.01) {
+    ctx.save();
+    ctx.globalAlpha *= clamp(hat);
+    const capY = hdY - headR * 0.30;
+    ctx.fillStyle = 'rgba(216,206,188,0.98)';
+    ctx.strokeStyle = 'rgba(74,66,54,0.42)';
+    ctx.lineWidth = lw * 0.15;
+    ctx.beginPath();
+    ctx.arc(hdX, capY, headR * 1.03, Math.PI * 0.98, Math.PI * 2.02);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // 帽箍
+    ctx.fillStyle = 'rgba(188,176,158,0.95)';
+    ctx.beginPath();
+    ctx.ellipse(hdX, capY - headR * 0.02, headR * 1.02, headR * 0.16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 帽檐
+    ctx.fillStyle = 'rgba(206,194,174,0.98)';
+    ctx.beginPath();
+    ctx.ellipse(hdX + headR * 0.5, capY + headR * 0.02, headR * 0.72, headR * 0.16, -0.06, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    // 帽顶小扣
+    ctx.fillStyle = 'rgba(150,136,116,0.9)';
+    ctx.beginPath(); ctx.arc(hdX, capY - headR * 0.9, headR * 0.07, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
 
   // —— 围巾结
   if (scarf > 0) {

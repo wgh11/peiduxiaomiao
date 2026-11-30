@@ -6,7 +6,7 @@ import {
 import { drawStick, drawLying } from './stickman.js';
 import {
   drawMoon, drawClock, drawCalendar, drawDrawerWall, drawPocketWatch, drawLedger,
-  rain, goldMotes, stars, cloudBand, grassField, motes,
+  drawPaperPlane, rain, goldMotes, stars, cloudBand, grassField, motes,
 } from './props.js';
 
 const IVORY = '#f3ece1';
@@ -53,104 +53,128 @@ function dust(ctx, t, n, seed, box, alpha = 1) {
 /* ══════════════════ 01 · 消失的星期天 ══════════════════ */
 export function scene1(ctx, t) {
   const lt = t;
-  // 夜空
+  const CUT = 2.18;
+
+  // 夜空底
   ctx.fillStyle = lin(ctx, 0, 0, 0, H, [[0, '#080d18'], [0.45, '#0b1220'], [1, '#05080f']]);
   ctx.fillRect(0, 0, W, H);
-  bloomScreen(ctx, 760, 360, 620, 'rgba(96,130,190,1)', 0.30);
-  stars(ctx, t, 0.32, 12);
 
-  const zoom = lerp(1.02, 1.09, easeInOut(seg(lt, 0, 4)));
-  ctx.save();
-  cam(ctx, 540, 880, zoom, lerp(0.015, -0.012, seg(lt, 0, 4)));
+  if (lt < CUT) {
+    // —— 广角：巨钟与在表盘里奔跑的人
+    bloomScreen(ctx, 760, 360, 620, 'rgba(96,130,190,1)', 0.30);
+    stars(ctx, t, 0.32, 12);
 
-  const minA = 0.5 + lt * 0.62 + 0.85 * smooth(seg(lt, 1.9, 3.2));
-  drawClock(ctx, {
-    x: 540, y: 820, r: 830, rot: -0.05, hourA: -1.15 + lt * 0.04, minA,
-    ghost: 1, rim: 34,
-  });
-
-  // 在表盘内圈奔跑的小人（时间的滚轮）
-  const R = 830 * 0.90;
-  const px = 600 + Math.sin(lt * 1.1) * 8;
-  const py = 820 + R + Math.abs(Math.sin(lt * 5.6)) * 2;
-  const ph = lt * 10.5;
-  const ar = Math.sin(ph);
-
-  // 内圈跑道：身后拖出的速度弧
-  const baseAng = Math.asin(clamp((px - 540) / R, -1, 1));
-  ctx.save();
-  for (let i = 0; i < 3; i++) {
-    const a0 = baseAng - 0.055 - i * 0.075;
-    const a1 = baseAng - 0.015 - i * 0.075;
-    ctx.strokeStyle = `rgba(214,228,255,${0.22 - i * 0.06})`;
-    ctx.lineWidth = 2.6 - i * 0.5;
-    ctx.beginPath();
-    ctx.arc(540, 820, R, Math.PI / 2 - a1, Math.PI / 2 - a0);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  ctx.save();
-  // 残影：强化奔跑的速度感
-  for (let i = 1; i <= 2; i++) {
-    const gx = px - i * 13;
-    const gph = ph - i * 0.55;
-    const gar = Math.sin(gph);
-    ctx.globalAlpha = 0.16 / i;
-    drawStick(ctx, {
-      x: gx, y: py, scale: 1.04, facing: 1, run: 1, walk: 0.06,
-      phase: gph, lean: 0.42, headDrop: 0.16, time: t,
-      shadow: 0, glowA: 0, lineW: 8.5,
-      armL: { a: 0.05 + 0.45 * gar, b: 1.05 },
-      armR: { a: 0.05 - 0.45 * gar, b: 1.05 },
-    });
-  }
-  ctx.globalAlpha = 1;
-  drawStick(ctx, {
-    x: px, y: py, scale: 1.04, facing: 1, run: 1, walk: 0.06,
-    phase: ph, lean: 0.42, headDrop: 0.16, time: t,
-    shadow: 0.55, glowA: 0.9, lineW: 8.5,
-    armL: { a: 0.05 + 0.45 * ar, b: 1.05 },
-    armR: { a: 0.05 - 0.45 * ar, b: 1.05 },
-  });
-  // 脚下扬起的细小尘埃
-  for (let i = 0; i < 5; i++) {
-    const k = (ph * 0.9 + i * 1.7) % 1;
-    const dx = px - 34 - i * 22 - k * 26;
-    const dy = py - 4 - k * 10;
-    ctx.fillStyle = `rgba(226,232,244,${(1 - k) * 0.16})`;
-    ctx.beginPath(); ctx.arc(dx, dy, 1.2 + k * 2.2, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-
-  // 日历（前景，左下）
-  const hole = smooth(seg(lt, 2.15, 3.25));
-  ctx.save();
-  ctx.translate(278, 1372);
-  ctx.rotate(-0.085);
-  drawCalendar(ctx, { x: 0, y: 0, w: 312, h: 392, rot: 0, hole, holeGlow: seg(lt, 2.4, 3.4) });
-  ctx.restore();
-
-  // 飘散的日历纸屑
-  const pr = mulberry32(404);
-  for (let i = 0; i < 16; i++) {
-    const t0 = 2.3 + pr() * 1.2;
-    const k = clamp((lt - t0) / 2.4);
-    if (k <= 0) continue;
-    const x = 300 + (pr() - 0.5) * 80 + Math.sin(k * 3 + i) * 90;
-    const y = 1260 - k * (280 + pr() * 260);
+    const zoom = lerp(1.02, 1.05, easeInOut(seg(lt, 0, CUT)));
     ctx.save();
-    ctx.globalAlpha = (1 - k) * 0.85;
-    ctx.translate(x, y); ctx.rotate(k * (pr() - 0.5) * 4);
-    const w = 16 + pr() * 20, h = 22 + pr() * 26;
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(255,214,140,0.75)' : 'rgba(238,228,206,0.7)';
-    ctx.fillRect(-w / 2, -h / 2, w, h);
-    ctx.restore();
-  }
-  ctx.restore();
+    cam(ctx, 540, 880, zoom, lerp(0.015, 0.004, seg(lt, 0, CUT)));
 
-  caption(ctx, ['你有多久，没有过星期天了？'], fades(t, 2.35, 2.95, 3.62, 4.0), 1730, 41);
-  chapter(ctx, 'EP.01', 0.30 * (1 - smooth(seg(t, 3.4, 4.0))));
+    const minA = 0.5 + lt * 0.62;
+    drawClock(ctx, {
+      x: 540, y: 820, r: 830, rot: -0.05, hourA: -1.15 + lt * 0.04, minA,
+      ghost: 1, rim: 34,
+    });
+
+    // 在表盘内圈奔跑的小人（时间的滚轮）
+    const R = 830 * 0.90;
+    const px = 600 + Math.sin(lt * 1.1) * 8;
+    const py = 820 + R + Math.abs(Math.sin(lt * 5.6)) * 2;
+    const ph = lt * 10.5;
+    const ar = Math.sin(ph);
+
+    const baseAng = Math.asin(clamp((px - 540) / R, -1, 1));
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      const a0 = baseAng - 0.055 - i * 0.075;
+      const a1 = baseAng - 0.015 - i * 0.075;
+      ctx.strokeStyle = `rgba(214,228,255,${0.22 - i * 0.06})`;
+      ctx.lineWidth = 2.6 - i * 0.5;
+      ctx.beginPath();
+      ctx.arc(540, 820, R, Math.PI / 2 - a1, Math.PI / 2 - a0);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    for (let i = 1; i <= 2; i++) {
+      const gx = px - i * 13;
+      const gph = ph - i * 0.55;
+      const gar = Math.sin(gph);
+      ctx.globalAlpha = 0.16 / i;
+      drawStick(ctx, {
+        x: gx, y: py, scale: 1.04, facing: 1, run: 1, walk: 0.06,
+        phase: gph, lean: 0.42, headDrop: 0.16, time: t,
+        shadow: 0, glowA: 0, lineW: 8.5,
+        armL: { a: 0.05 + 0.45 * gar, b: 1.05 },
+        armR: { a: 0.05 - 0.45 * gar, b: 1.05 },
+      });
+    }
+    ctx.globalAlpha = 1;
+    drawStick(ctx, {
+      x: px, y: py, scale: 1.04, facing: 1, run: 1, walk: 0.06,
+      phase: ph, lean: 0.42, headDrop: 0.16, time: t,
+      shadow: 0.55, glowA: 0.9, lineW: 8.5,
+      armL: { a: 0.05 + 0.45 * ar, b: 1.05 },
+      armR: { a: 0.05 - 0.45 * ar, b: 1.05 },
+    });
+    for (let i = 0; i < 5; i++) {
+      const k = (ph * 0.9 + i * 1.7) % 1;
+      const dx = px - 34 - i * 22 - k * 26;
+      const dy = py - 4 - k * 10;
+      ctx.fillStyle = `rgba(226,232,244,${(1 - k) * 0.16})`;
+      ctx.beginPath(); ctx.arc(dx, dy, 1.2 + k * 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 他手里那张缺了星期天的日历
+    ctx.save();
+    ctx.translate(278, 1372);
+    ctx.rotate(-0.085);
+    drawCalendar(ctx, { x: 0, y: 0, w: 312, h: 386, rot: 0, hole: 0.92, holeGlow: 0.3 });
+    ctx.restore();
+
+    chapter(ctx, 'EP.01', 0.30);
+  } else {
+    // —— 插入特写：一张被撕掉“星期天”的月历（把故事前提说清楚）
+    bloomScreen(ctx, 540, 760, 720, 'rgba(80,110,170,1)', 0.22);
+    stars(ctx, t, 0.14, 12);
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    glow(ctx, 540, 900, 720, 'rgba(255,178,96,1)', 0.14 + 0.05 * Math.sin(t * 3.1));
+    ctx.restore();
+
+    const k = easeOut(seg(lt, CUT, CUT + 0.55));
+    const cw = lerp(772, 836, k);
+    const ch = cw * 1.235;
+    ctx.save();
+    ctx.translate(540, 872 + lerp(30, 0, k));
+    ctx.rotate(lerp(-0.075, -0.03, k));
+    drawCalendar(ctx, {
+      x: 0, y: 0, w: cw, h: ch, rot: 0,
+      hole: 1, holeGlow: 0.72 + 0.22 * Math.sin(t * 3.4),
+    });
+    ctx.restore();
+
+    // 被撕下的“日”纸片飘走
+    const pr = mulberry32(404);
+    for (let i = 0; i < 10; i++) {
+      const t0 = CUT + 0.18 + pr() * 0.7;
+      const q = clamp((lt - t0) / 1.3);
+      if (q <= 0) continue;
+      const x = 250 + (pr() - 0.5) * 90 + q * (110 + pr() * 190);
+      const y = 780 + (pr() - 0.5) * 300 - q * (70 + pr() * 130);
+      ctx.save();
+      ctx.globalAlpha = (1 - q) * 0.8;
+      ctx.translate(x, y); ctx.rotate(q * (pr() - 0.5) * 5 + pr() * 2);
+      const w = 12 + pr() * 16, h = 14 + pr() * 18;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(255,214,140,0.8)' : 'rgba(238,228,206,0.75)';
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+
+    goldMotes(ctx, t, 540, 900, 1.1, 0.32, CUT);
+    chapter(ctx, 'EP.01', 0.3);
+    caption(ctx, ['我弄丢了星期天。'], fades(t, 2.5, 3.0, 3.7, 3.98), 1690, 46);
+  }
 }
 
 /* ══════════════════ 02 · 午夜来客 ══════════════════ */
@@ -436,6 +460,19 @@ export function scene2(ctx, t) {
   // 雨雾
   ctx.fillStyle = lin(ctx, 0, 900, 0, H, [[0, 'rgba(90,120,160,0.05)'], [1, 'rgba(40,60,90,0.10)']]);
   ctx.fillRect(0, 700, W, H - 700);
+
+  // 地点卡：让观众一眼知道这是哪里
+  const locA = fades(t, 4.35, 4.95, 6.5, 7.3);
+  if (locA > 0.001) {
+    text(ctx, '午夜 · 失物招领处', 540, 252, {
+      size: 36, font: 'SerifSC', color: 'rgba(244,236,220,0.92)', spacing: 8, tracking: 4, alpha: locA,
+    });
+    ctx.save();
+    ctx.strokeStyle = `rgba(201,160,102,${0.42 * locA})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(400, 288); ctx.lineTo(680, 288); ctx.stroke();
+    ctx.restore();
+  }
   chapter(ctx, 'EP.01', 0.28);
 }
 
@@ -454,7 +491,10 @@ function interior(ctx, t, o = {}) {
   cam(ctx, cx, cy, zoom, 0);
 
   // 抽屉墙
-  drawDrawerWall(ctx, { x: 540, y: 640, w: 940, h: 740, alpha: 1, glowCell: o.glowCell ?? -1, glowA: o.glowA || 0, t });
+  drawDrawerWall(ctx, {
+    x: 540, y: 640, w: 940, h: 740, alpha: 1,
+    glowCell: o.glowCell ?? -1, glowA: o.glowA || 0, open: o.open || 0, t,
+  });
 
   // 墙面压暗 + 暖光
   ctx.fillStyle = lin(ctx, 0, 250, 0, 1010, [[0, 'rgba(4,3,2,0.55)'], [0.45, 'rgba(4,3,2,0.18)'], [1, 'rgba(4,3,2,0.42)']]);
@@ -629,23 +669,30 @@ function shopkeeper(ctx, t, o = {}) {
   ctx.beginPath(); ctx.moveTo(20, -252); ctx.lineTo(10, -238); ctx.stroke();
   ctx.restore();
   drawStick(ctx, {
-    x, y, scale, facing, time, walk: 0, phase: 0, lean, headTilt: -headShake * 0.16,
-    armL: arm, scarfFlow: 0.22, shadow: 0, lineW: 8.5, alpha,
+    x, y, scale, facing, time, walk: 0, phase: 0, lean,
+    headDrop: 0.12, headTilt: -headShake * 0.16,
+    armL: arm, scarf: 0, scarfFlow: 0.22, shadow: 0, lineW: 8.5, alpha,
+    hat: 1, monocle: 1, beard: 1,
   });
 }
 
 /* ══════════════════ 03 · 寻找失物 ══════════════════ */
 export function scene3(ctx, t) {
   const lt = t - 10;
-  const glowA = smooth(seg(lt, 3.8, 5.2));
+  const glowA = smooth(seg(lt, 3.5, 4.8));
+  const open = smooth(seg(lt, 4.35, 5.15));
   const zoom = lerp(1.0, 1.055, easeInOut(seg(lt, 0, 4))) + 0.025 * smooth(seg(lt, 4, 6));
   const cy = lerp(1120, 1065, easeInOut(seg(lt, 3.2, 6)));
   ctx.save();
-  interior(ctx, t, { glowCell: 18, glowA, cx: 540, cy, zoom });
+  interior(ctx, t, { glowCell: 22, glowA, open, cx: 540, cy, zoom });
 
-  // 店长：站在柜台后侧，先画，随后被柜台前沿遮住下半身
+  // 店长：柜台后侧；看见日历后抬头，转向抽屉墙
+  const turn = smooth(seg(lt, 3.4, 4.6));
   const lean = smooth(seg(lt, 1.4, 2.5)) * 0.12;
-  shopkeeper(ctx, t, { x: 840, y: 1672, scale: 1.76, lean, arm: { a: 0.92, b: 1.02 } });
+  shopkeeper(ctx, t, {
+    x: 840, y: 1672, scale: 1.76, lean: lean + turn * 0.05,
+    arm: { a: lerp(0.55, 1.46, turn), b: lerp(0.95, 0.22, turn) },
+  });
 
   counter(ctx, t);
 
@@ -662,26 +709,60 @@ export function scene3(ctx, t) {
     armL: reach > 0 ? { a: lerp(0.1, 1.05, reach), b: 0.75 } : null,
   });
 
-  // 交出日历（缺了星期天）
-  const rise = smooth(seg(lt, 2.0, 2.75));
+  // 递出的日历：举高一点，让“缺了星期天”看得清
+  const rise = smooth(seg(lt, 1.95, 2.7));
   if (rise > 0.01) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    glow(ctx, 486, 1300, 230, 'rgba(255,196,120,1)', 0.16 * rise);
+    ctx.restore();
     drawCalendar(ctx, {
-      x: lerp(430, 480, rise), y: lerp(1530, 1368, rise),
-      w: lerp(130, 184, rise), h: lerp(160, 222, rise),
-      rot: -0.06, hole: 1, holeGlow: 0.75, alpha: rise, label: '星期日',
+      x: lerp(430, 486, rise), y: lerp(1530, 1296, rise),
+      w: lerp(150, 246, rise), h: lerp(186, 304, rise),
+      rot: -0.05, hole: 1, holeGlow: 0.7, alpha: rise,
     });
   }
 
-  // 店长回头，看向抽屉墙
-  const turn = smooth(seg(lt, 3.3, 4.5));
-  if (turn > 0.01) {
+  // 抽屉打开，旧怀表从抽屉里浮出来
+  if (glowA > 0.01) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    glow(ctx, 470, 600, 360, 'rgba(255,190,100,1)', 0.22 * glowA);
+    glow(ctx, 831, 600, 330, 'rgba(255,190,100,1)', 0.25 * glowA);
     ctx.restore();
+  }
+  const fly = seg(lt, 4.8, 5.9);
+  if (fly > 0.01) {
+    const u = 1 - fly;
+    const wx = u * u * 831 + 2 * u * fly * 938 + fly * fly * 700;
+    const wy = u * u * 606 + 2 * u * fly * 1010 + fly * fly * 1330;
+    // 从抽屉到怀表的光路，交代“表是从这里拿出来的”
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.strokeStyle = `rgba(255,210,146,${0.30 * fly})`;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(831, 610);
+    ctx.quadraticCurveTo(938, 1010, wx, wy);
+    ctx.stroke();
+    for (let i = 1; i < 6; i++) {
+      const q = i / 6;
+      const px = (1 - q) * (1 - q) * 831 + 2 * (1 - q) * q * 938 + q * q * wx;
+      const py = (1 - q) * (1 - q) * 610 + 2 * (1 - q) * q * 1010 + q * q * wy;
+      ctx.fillStyle = `rgba(255,226,178,${0.35 * fly})`;
+      ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    drawPocketWatch(ctx, {
+      x: wx, y: wy, r: lerp(34, 64, fly), rot: -0.2 + fly * 0.3,
+      handA: 1.1 + fly * 0.4, secA: -lt * 6, glowA: 0.5 + 0.4 * fly, chain: false,
+    });
+    goldMotes(ctx, t, wx, wy, 0.5 + fly * 0.4, 0.3 * fly, 14.8);
   }
   ctx.restore();
 
+  // 字幕：把动作说明白
+  caption(ctx, ['店长找出了一只旧怀表。'], fades(t, 14.2, 14.8, 15.5, 15.95), 1710, 38);
   chapter(ctx, 'EP.01', 0.26);
 }
 
@@ -782,6 +863,24 @@ export function scene4(ctx, t) {
 
   // 金色粒子
   goldMotes(ctx, t, 540, 1010, 1 + push * 0.6, 0.55 + push * 0.4, 16.9);
+
+  // 逆向旋转的光弧：把“时间倒流”画出来
+  const rev = smooth(seg(lt, 2.8, 3.8)) * (1 - smooth(seg(lt, 6.0, 6.8)));
+  if (rev > 0.01) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const r0 = 238 + i * 32;
+      const a0 = 0.5 + i * 0.8 + lt * 1.5;
+      ctx.strokeStyle = `rgba(255,226,176,${0.18 * rev * (1 - i * 0.22)})`;
+      ctx.lineWidth = 2.6 - i * 0.4;
+      ctx.beginPath();
+      ctx.arc(540, 1010, r0, a0, a0 + 1.55, true);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   ctx.restore();
 
   // 屏幕空间的时间碎片
@@ -796,6 +895,7 @@ export function scene4(ctx, t) {
     ctx.restore();
   }
   chapter(ctx, 'EP.01', 0.2);
+  caption(ctx, ['怀表倒转，时间开始倒流。'], fades(t, 17.5, 18.1, 19.3, 20.0), 1712, 38);
 
   // 金色转场
   const flash = smooth(seg(lt, 6.2, 7.0));
@@ -833,27 +933,63 @@ export function scene5(ctx, t) {
   // 草地
   grassField(ctx, t, 1510, 1);
 
-  // 人物
-  const shrink = easeInOut(seg(lt, 1.4, 4.2));
-  const child = shrink;
-  const scale = lerp(1.42, 1.0, shrink);
-  const walkIn = easeInOut(seg(lt, 0.4, 2.5));
-  const px = lerp(280, 520, walkIn);
-  const walk = lt < 2.6 ? 1 : 0;
-  const lieK = smooth(seg(lt, 4.6, 5.6));
+  // —— 人物：先看见“现在的他”，再看见“小时候的他”
   const groundY = 1600;
-
-  if (lieK < 0.98) {
+  const adultIn = smooth(seg(lt, 0.1, 0.9));
+  const adultOut = smooth(seg(lt, 2.9, 4.7));
+  const adultA = adultIn * (1 - adultOut);
+  if (adultA > 0.01) {
     drawStick(ctx, {
-      x: px, y: groundY, scale, facing: 1, walk, phase: lt * 4.0 + 1.2,
-      lean: 0.04, headDrop: 0.28 * (1 - shrink), time: t, shadow: 0.55,
-      scarfFlow: 0.8 + Math.sin(t * 0.9) * 0.15, lineW: 8.5, child, alpha: 1 - lieK,
-      glowA: 0.45,
+      x: 272, y: groundY, scale: 1.36, facing: 1, walk: 0, phase: 0,
+      lean: 0.03, headDrop: 0.06, headTilt: 0.08, time: t,
+      shadow: 0.5, scarfFlow: 0.72 + Math.sin(t * 0.8) * 0.12,
+      lineW: 8.5, alpha: adultA, glowA: 0.22 + adultOut * 1.1,
     });
   }
+  // 成年身影化作金色粒子，只留下孩子
+  if (adultOut > 0.01) {
+    goldMotes(ctx, t, 272, 1440, 0.55, 0.62 * adultOut, 25.9);
+  }
+
+  const childIn = smooth(seg(lt, 1.0, 1.7));
+  const walkIn = easeOut(seg(lt, 1.0, 3.3));
+  const childX = lerp(1020, 612, walkIn);
+  const running = lt < 3.35 ? 1 : 0;
+  const turnK = smooth(seg(lt, 3.25, 3.8));
+  const childFacing = lerp(-1, 1, turnK);
+  const lieK = smooth(seg(lt, 5.7, 6.9));
+
+  if (childIn > 0.01 && lieK < 0.99) {
+    const armUp = smooth(seg(lt, 3.4, 3.9));
+    const cres = drawStick(ctx, {
+      x: childX, y: groundY, scale: 0.86, facing: childFacing,
+      walk: running, run: running * 0.35, phase: lt * 4.2,
+      lean: 0.05, headDrop: 0.1, time: t, shadow: 0.5,
+      scarfFlow: 0.85 + Math.sin(t * 0.9) * 0.15, lineW: 8.5,
+      child: 1, alpha: childIn * (1 - lieK), glowA: 0.35,
+      armL: { a: lerp(0.62, 1.12, armUp), b: lerp(0.72, 0.16, armUp) },
+    });
+    // 手里的纸飞机（抛出前）
+    if (lt < 4.05) {
+      drawPaperPlane(
+        ctx,
+        cres.hand[0] + childFacing * 40, cres.hand[1] - 20,
+        1.0, -0.22 + Math.sin(t * 2) * 0.04, childIn * (1 - lieK),
+      );
+    }
+  }
+
+  // 纸飞机飞出
+  const flyP = seg(lt, 4.0, 6.6);
+  if (flyP > 0 && flyP < 1) {
+    const flyX = lerp(700, 910, flyP);
+    const flyY = lerp(1424, 1070, flyP) - Math.sin(flyP * Math.PI) * 96;
+    drawPaperPlane(ctx, flyX, flyY, lerp(1.05, 0.76, flyP), -0.32 - flyP * 0.46 + Math.sin(flyP * 12) * 0.05, 1 - smooth(seg(flyP, 0.75, 1)));
+  }
+
   if (lieK > 0.02) {
     drawLying(ctx, {
-      x: 550, y: groundY + 10, scale: 1.62, facing: 1, alpha: lieK, time: t,
+      x: 576, y: groundY + 8, scale: 1.42, facing: 1, alpha: lieK, time: t,
       child: 1, breath: 1, lineW: 8, glowA: 0.5,
     });
   }
@@ -872,6 +1008,8 @@ export function scene5(ctx, t) {
   ctx.restore();
 
   chapter(ctx, 'EP.01', 0.18 * (1 - smooth(seg(lt, 8, 10))));
+  caption(ctx, ['他回到了小时候的星期天。'], fades(t, 23.7, 24.4, 26.2, 26.9), 1712, 40);
+  caption(ctx, ['那时候，星期天很长。'], fades(t, 27.2, 27.9, 29.8, 30.5), 1712, 40);
 
   // 收尾压暗
   const dark = smooth(seg(lt, 9.2, 10));
@@ -886,10 +1024,10 @@ export function scene6(ctx, t) {
   const lt = t - 33;
   const zoom = lerp(1.02, 1.085, easeInOut(seg(lt, 0, 8)));
   ctx.save();
-  interior(ctx, t, { warm: 1, glowCell: 18, glowA: 0.18, cx: 540, cy: 1100, zoom });
+  interior(ctx, t, { warm: 1, glowCell: 22, glowA: 0.18, cx: 540, cy: 1100, zoom });
 
   // 店长：柜台后侧，先画，之后被柜台前沿遮住下半身
-  const shake = Math.sin(lt * 5.4) * smooth(seg(lt, 1.2, 1.7)) * (1 - smooth(seg(lt, 2.6, 3.0)));
+  const shake = Math.sin(lt * 5.4) * smooth(seg(lt, 2.2, 2.7)) * (1 - smooth(seg(lt, 3.3, 3.7)));
   const armPush = smooth(seg(lt, 2.9, 3.6));
   shopkeeper(ctx, t, {
     x: 840, y: 1672, scale: 1.76, lean: 0.1, headShake: shake * 0.55,
@@ -912,8 +1050,17 @@ export function scene6(ctx, t) {
   // 推回怀表
   const slide = easeInOut(seg(lt, 2.9, 4.0));
   const watchX = lerp(800, 730, slide);
+  // 台面上的表链，提示这是怀表
+  ctx.save();
+  ctx.strokeStyle = 'rgba(201,160,102,0.6)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(watchX, 1412 - 62);
+  ctx.quadraticCurveTo(watchX + 64, 1452, watchX + 102, 1432);
+  ctx.stroke();
+  ctx.restore();
   drawPocketWatch(ctx, {
-    x: watchX, y: 1412, r: 68, rot: -0.12 + slide * 0.22, handA: 1.2,
+    x: watchX, y: 1412, r: 62, rot: -0.12 + slide * 0.22, handA: 1.2,
     glowA: 0.5 + 0.3 * slide, chain: false,
   });
   // 推表轨迹
@@ -928,19 +1075,22 @@ export function scene6(ctx, t) {
   // 复原的日历
   drawCalendar(ctx, {
     x: 480, y: 1368, w: 164, h: 206, rot: -0.07, hole: 0, holeGlow: 0.4,
-    alpha: 0.97, label: '星期日',
+    alpha: 0.97,
   });
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   glow(ctx, 480, 1368, 200, 'rgba(255,198,120,1)', 0.30);
   ctx.restore();
 
-  // 钱包：放在台面左下角
+  // 钱包：先递过去，被推回来
   const walletUp = smooth(seg(lt, 0.7, 1.5));
+  const walletPush = smooth(seg(lt, 1.5, 2.4));
+  const walletBack = smooth(seg(lt, 3.4, 4.6));
+  const walletX = lerp(lerp(400, 646, walletPush), 402, walletBack);
   if (walletUp > 0.01) {
     ctx.save();
-    ctx.translate(lerp(330, 356, walletUp), lerp(1620, 1466, walletUp));
-    ctx.rotate(-0.16);
+    ctx.translate(walletX, lerp(1620, 1466, walletUp));
+    ctx.rotate(-0.16 + 0.06 * walletPush - 0.06 * walletBack);
     ctx.globalAlpha = walletUp;
     ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 20;
     ctx.fillStyle = '#3a2a1c';
