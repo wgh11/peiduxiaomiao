@@ -15,7 +15,7 @@ function body(ctx, o) {
   const dir = o.flip ? -1 : 1;
   const alpha = o.alpha === undefined ? 1 : o.alpha;
 
-  const headR = h * (kid ? 0.150 : 0.106);
+  const headR = h * (kid ? 0.150 : 0.114);
   const shoulderY = y - h * (kid ? 0.735 : 0.778);
   const hipY = y - h * (kid ? 0.430 : 0.455);
   const footY = y;
@@ -23,7 +23,7 @@ function body(ctx, o) {
   // 上身随 lean 剪切
   const S = (px, py) => [px + lean * (hipY - py) * 0.85, py];
 
-  const shoulderHalf = h * (kid ? 0.055 : 0.072);
+  const shoulderHalf = h * (kid ? 0.055 : 0.062);
   const hipHalf = h * 0.040;
 
   const feetGap = h * (kid ? 0.062 : 0.055);
@@ -69,7 +69,9 @@ function body(ctx, o) {
       ctx.fillStyle = col(color);
       ctx.fill();
       if (out) { ctx.lineWidth = OUT; ctx.strokeStyle = DARK; ctx.stroke(); }
-      for (const i of [0, n - 1]) {
+      else { ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(46,32,18,0.14)'; ctx.stroke(); }
+      // 关节圆角（含肘/膝）
+      for (let i = 0; i < n; i++) {
         ctx.beginPath();
         ctx.arc(pts[i][0], pts[i][1], (widths[i] + (out ? OUT * 2 : 0)) / 2, 0, Math.PI * 2);
         ctx.fill();
@@ -130,19 +132,51 @@ function body(ctx, o) {
     // ---- 前腿（先于躯干绘制，髋部被躯干压住） ----
     if (dir > 0) leg(hipR, fR, 1, false); else leg(hipL, fL, -1, false);
 
-    // ---- 躯干（带肩宽的梯形） ----
+    // ---- 骨盆（衔接双腿） ----
     ctx.beginPath();
-    ctx.moveTo(hipL[0] - h * 0.004, hipY + h * 0.01);
-    ctx.quadraticCurveTo(hipL[0] - h * 0.012, lerp(hipY, shoulderY, 0.5), shL[0] - h * 0.012, shoulderY + h * 0.012);
-    ctx.quadraticCurveTo(x + lean * h * 0.24, shoulderY - h * 0.022, shR[0] + h * 0.012, shoulderY + h * 0.012);
-    ctx.quadraticCurveTo(hipR[0] + h * 0.012, lerp(hipY, shoulderY, 0.5), hipR[0] + h * 0.004, hipY + h * 0.01);
-    ctx.closePath();
+    ctx.ellipse(x, hipY + h * 0.006, h * 0.058, h * 0.032, 0, 0, Math.PI * 2);
     ctx.fillStyle = col(parts.body);
     ctx.fill();
     if (out) { ctx.lineWidth = OUT; ctx.strokeStyle = DARK; ctx.stroke(); }
 
-    // 肩线（圆肩）
-    limb([[shL[0], shL[1] + h * 0.006], [shR[0], shR[1] + h * 0.006]], h * 0.062, parts.body);
+    // ---- 躯干（腰部微收、肩部圆润，带竖向明暗） ----
+    const midY = lerp(hipY, shoulderY, 0.5);
+    const neckX = x + lean * (hipY - shoulderY) * 0.85;
+    ctx.beginPath();
+    ctx.moveTo(hipL[0] - h * 0.003, hipY + h * 0.012);
+    ctx.quadraticCurveTo(lerp(hipL[0], shL[0], 0.5) + h * 0.012, midY, shL[0] - h * 0.008, shoulderY + h * 0.026);
+    ctx.quadraticCurveTo(neckX, shoulderY - h * 0.026, shR[0] + h * 0.008, shoulderY + h * 0.026);
+    ctx.quadraticCurveTo(lerp(shR[0], hipR[0], 0.5) - h * 0.012, midY, hipR[0] + h * 0.003, hipY + h * 0.012);
+    ctx.closePath();
+    if (out) {
+      ctx.fillStyle = DARK;
+    } else {
+      const tg = ctx.createLinearGradient(0, shoulderY - h * 0.02, 0, hipY + h * 0.02);
+      tg.addColorStop(0, parts.body);
+      tg.addColorStop(0.55, parts.body);
+      tg.addColorStop(1, mixDark(parts.body, 0.16));
+      ctx.fillStyle = tg;
+    }
+    ctx.fill();
+    if (out) { ctx.lineWidth = OUT; ctx.strokeStyle = DARK; ctx.stroke(); }
+
+    // 肩线（更窄，避免方肩）
+    limb([[shL[0], shL[1] + h * 0.014], [shR[0], shR[1] + h * 0.014]], h * 0.040, parts.body);
+
+    // 衣领（V 字）
+    if (!out) {
+      ctx.save();
+      ctx.strokeStyle = mixDark(parts.body, 0.24);
+      ctx.lineWidth = Math.max(2, h * 0.0075);
+      ctx.lineCap = 'round';
+      const nb = [headC[0], shoulderY + h * 0.006];
+      ctx.beginPath();
+      ctx.moveTo(nb[0] - headR * 0.46, nb[1]);
+      ctx.lineTo(nb[0], nb[1] + h * 0.034);
+      ctx.lineTo(nb[0] + headR * 0.46, nb[1]);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // ---- 围裙（不规则下摆） ----
     if (o.apron) {

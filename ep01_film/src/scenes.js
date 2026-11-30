@@ -128,34 +128,87 @@ function shopBack(ctx, t, o = {}) {
 }
 
 function counter(ctx, t) {
+  const cw = W - COUNTER_X + 60;
+
   // 台面
   ctx.fillStyle = vgrad(ctx, 0, COUNTER_Y - 26, W, 44, [[0, '#a9793f'], [0.25, '#c99a5c'], [1, '#6d4522']]);
-  ctx.fillRect(COUNTER_X - 30, COUNTER_Y - 26, W - COUNTER_X + 60, 44);
+  ctx.fillRect(COUNTER_X - 30, COUNTER_Y - 26, cw, 44);
   ctx.fillStyle = 'rgba(255,226,170,0.55)';
-  ctx.fillRect(COUNTER_X - 30, COUNTER_Y - 26, W - COUNTER_X + 60, 4);
+  ctx.fillRect(COUNTER_X - 30, COUNTER_Y - 26, cw, 4);
+  // 台面前沿铜条
+  ctx.fillStyle = vgrad(ctx, 0, COUNTER_Y + 12, W, 10, [[0, '#d8ad63'], [1, '#8d6428']]);
+  ctx.fillRect(COUNTER_X - 30, COUNTER_Y + 12, cw, 10);
 
   // 柜台立面
   ctx.fillStyle = vgrad(ctx, 0, COUNTER_Y + 18, W, H - COUNTER_Y, [[0, '#4a3018'], [0.4, '#3c2612'], [1, '#22160b']]);
-  ctx.fillRect(COUNTER_X - 30, COUNTER_Y + 18, W - COUNTER_X + 60, H - COUNTER_Y - 18);
-  // 面板线
-  ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 3; i++) {
-    const px = COUNTER_X + 100 + i * 190;
-    rr(ctx, px, COUNTER_Y + 80, 160, 250, 10);
+  ctx.fillRect(COUNTER_X - 30, COUNTER_Y + 18, cw, H - COUNTER_Y - 18);
+
+  // 木纹
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 7; i++) {
+    const y = COUNTER_Y + 40 + i * 58;
+    ctx.beginPath();
+    ctx.moveTo(COUNTER_X - 20, y);
+    ctx.bezierCurveTo(COUNTER_X + 220, y - 7, COUNTER_X + 460, y + 8, W, y - 3);
     ctx.stroke();
   }
+  ctx.restore();
+
+  // 面板 + 铜把手
+  for (let i = 0; i < 3; i++) {
+    const px = COUNTER_X + 96 + i * 192;
+    fillRR(ctx, px, COUNTER_Y + 78, 164, 256, 10, '#452c15');
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.lineWidth = 3;
+    rr(ctx, px, COUNTER_Y + 78, 164, 256, 10);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,206,140,0.16)';
+    ctx.lineWidth = 2;
+    rr(ctx, px + 5, COUNTER_Y + 83, 154, 246, 8);
+    ctx.stroke();
+    // 铜把手
+    const hx = px + 82, hy = COUNTER_Y + 118;
+    ctx.fillStyle = vgrad(ctx, 0, hy, 0, 34, [[0, '#e5bf78'], [1, '#8a6026']]);
+    fillRR(ctx, hx - 34, hy, 68, 16, 8, '#c99a4e');
+    ctx.fillStyle = 'rgba(255,240,205,0.55)';
+    ctx.fillRect(hx - 26, hy + 3, 52, 3);
+    ctx.beginPath();
+    ctx.arc(hx - 30, hy + 8, 5, 0, Math.PI * 2);
+    ctx.arc(hx + 30, hy + 8, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#6c4a1e';
+    ctx.fill();
+    ctx.restore();
+  }
+
   // 台面下阴影
   ctx.fillStyle = vgrad(ctx, 0, COUNTER_Y + 18, W, 90, [[0, 'rgba(0,0,0,0.55)'], [1, 'rgba(0,0,0,0)']]);
-  ctx.fillRect(COUNTER_X - 30, COUNTER_Y + 18, W - COUNTER_X + 60, 90);
+  ctx.fillRect(COUNTER_X - 30, COUNTER_Y + 18, cw, 90);
   // 侧边厚度
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.fillRect(COUNTER_X - 30, COUNTER_Y + 18, 14, H - COUNTER_Y - 18);
 }
 
+// 墙面质感：壁纸竖纹 + 踢脚线
+function wallTexture(ctx, y1 = 1500) {
+  ctx.save();
+  for (let x = 0; x < W; x += 54) {
+    ctx.fillStyle = (x / 54) % 2 === 0 ? 'rgba(255,255,255,0.016)' : 'rgba(0,0,0,0.040)';
+    ctx.fillRect(x, 0, 27, y1);
+  }
+  ctx.fillStyle = '#19242f';
+  ctx.fillRect(0, y1 - 8, W, 26);
+  ctx.fillStyle = 'rgba(255,210,150,0.12)';
+  ctx.fillRect(0, y1 - 8, W, 3);
+  ctx.restore();
+}
+
 // ============ 1. 日历被吞噬 ============
 function scene1(ctx, t) {
   nightBg(ctx);
+  wallTexture(ctx, 1500);
   glow(ctx, 250, 460, 700, '#3f6488', 0.22);
   glow(ctx, 860, 1500, 620, '#c98b3f', 0.10);
 
@@ -896,37 +949,70 @@ function scene6(ctx, t) {
     ctx.restore();
   }
 
-  const toLie = smooth(inv(2.35, 3.35, t));
-  const standA = 1 - smooth(inv(2.35, 2.85, t));
-  const lieA = smooth(inv(2.85, 3.55, t));
+  // —— 长大后与小时候的无声对话 ——
+  const kidStand = 1 - smooth(inv(4.20, 4.70, t));
+  const kidUp = smooth(inv(2.80, 3.45, t)) * (1 - smooth(inv(4.15, 4.70, t)));
+  const lieA = smooth(inv(4.70, 5.40, t));
+  const kidWave = smooth(inv(6.10, 6.65, t)) * (1 - smooth(inv(8.35, 8.90, t)));
 
-  // 站立
-  if (standA > 0.01) {
+  // 小时候：站着向太阳伸手
+  if (kidStand > 0.01) {
+    const kArm = 2.58 + 0.08 * Math.sin(t * 2.2);
     F.child(ctx, {
-      x: 560, y: 1520, h: 430,
-      alpha: standA,
-      arms: [0.30, 1.15],
-      scarf: '#e9d2a0',
+      x: 520, y: 1440, h: 430,
+      alpha: kidStand,
+      armPose: {
+        l: { a1: 0.30, a2: 0.46, m1: 1, m2: 1 },
+        r: { a1: lerp(0.28, kArm, kidUp), a2: lerp(0.44, kArm + 0.22, kidUp), m1: 1, m2: 1 }
+      },
+      scarf: PAL.amber,
       face: 'smile',
       parts: { body: '#f2dfbe', arm: '#f2dfbe', leg: '#e2c9a2', head: '#ffe3c2', hair: '#3a2a1c' }
     });
   }
-  // 躺下（同一人物旋转）
+  // 小时候：躺下，随后躺着挥手
   if (lieA > 0.01) {
+    const wave = kidWave * (0.34 + 0.30 * Math.sin(t * 3.1));
     ctx.save();
     ctx.globalAlpha = lieA;
-    ctx.translate(620, 1450);
+    ctx.translate(620, 1380);
     ctx.rotate(-1.42);
     F.child(ctx, {
       x: 0, y: 0, h: 430,
-      arms: [0.12, 0.20],
+      armPose: {
+        l: { a1: 0.12, a2: 0.20, m1: 1, m2: 1 },
+        r: { a1: 0.12 + wave, a2: 0.22 + wave * 1.35, m1: 1, m2: 1 }
+      },
       face: 'sleep',
-      scarf: '#e9d2a0',
+      scarf: PAL.amber,
       hair: null,
       parts: { body: '#f2dfbe', arm: '#f2dfbe', leg: '#e2c9a2', head: '#ffe3c2' }
     });
     ctx.restore();
   }
+
+  // 长大后的自己：走进画面 → 一起伸手 → 挥手回应
+  const aIn = smooth(inv(1.60, 3.00, t));
+  const ax = lerp(1250, 936, easeOut(aIn));
+  const aWalk = (1 - aIn) * Math.sin(t * 5.2) * 0.9;
+  const aUp = smooth(inv(2.95, 3.60, t)) * (1 - smooth(inv(5.00, 5.55, t)));
+  const aWave = smooth(inv(6.25, 6.85, t)) * (1 - smooth(inv(8.45, 9.00, t)));
+  F.adult(ctx, {
+    x: ax, y: 1470, h: 700,
+    stride: aWalk,
+    flip: true,
+    armPose: {
+      l: {
+        a1: lerp(0.28, 2.52, aUp) + aWave * 1.30,
+        a2: lerp(0.44, 2.80, aUp) + aWave * (1.55 + 0.35 * Math.sin(t * 3.0)),
+        m1: 1, m2: 1
+      },
+      r: { a1: 0.30, a2: 0.46, m1: 1, m2: 1 }
+    },
+    scarf: PAL.amber,
+    face: 'smile',
+    parts: { body: '#ddd3c2', arm: '#ddd3c2', leg: '#b6a68c', head: PAL.ivory, hair: '#2a2118' }
+  });
 
   // 前景草（制造层次）
   for (let i = 0; i < 7; i++) {
@@ -1011,6 +1097,7 @@ function scene7(ctx, t) {
 // ============ 8. 星期天归还 ============
 function scene8(ctx, t) {
   nightBg(ctx, true);
+  wallTexture(ctx, 1560);
   glow(ctx, 540, 1000, 820, '#c98b3f', 0.14);
 
   const cw = 600, ch = 760, cx = 540, cy = 1150;
