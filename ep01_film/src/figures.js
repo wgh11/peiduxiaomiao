@@ -15,7 +15,7 @@ function body(ctx, o) {
   const dir = o.flip ? -1 : 1;
   const alpha = o.alpha === undefined ? 1 : o.alpha;
 
-  const headR = h * (kid ? 0.150 : 0.118);
+  const headR = h * (kid ? 0.150 : 0.106);
   const shoulderY = y - h * (kid ? 0.735 : 0.778);
   const hipY = y - h * (kid ? 0.430 : 0.455);
   const footY = y;
@@ -112,6 +112,9 @@ function body(ctx, o) {
         [shR[0] + Math.sin(pR.a1) * h * 0.175 * pR.m1 + Math.sin(pR.a2) * h * 0.175 * pR.m2, shR[1] + Math.cos(pR.a1) * h * 0.175 * pR.m1 + Math.cos(pR.a2) * h * 0.175 * pR.m2]], h * 0.039, out ? armTint : mixDark(parts.arm, 0.22));
     }
 
+    // ---- 前腿（先于躯干绘制，髋部被躯干压住） ----
+    if (dir > 0) leg(hipR, fR, 1); else leg(hipL, fL, -1);
+
     // ---- 躯干（带肩宽的梯形） ----
     ctx.beginPath();
     ctx.moveTo(hipL[0] - h * 0.004, hipY + h * 0.01);
@@ -128,10 +131,10 @@ function body(ctx, o) {
 
     // ---- 围裙（不规则下摆） ----
     if (o.apron) {
-      const topY = shoulderY + h * 0.055;
-      const botY = hipY + h * 0.16;
-      const topHalf = h * (kid ? 0.045 : 0.058);
-      const botHalf = h * (kid ? 0.062 : 0.082);
+      const topY = shoulderY + h * 0.10;
+      const botY = hipY + h * 0.11;
+      const topHalf = h * (kid ? 0.040 : 0.048);
+      const botHalf = h * (kid ? 0.055 : 0.068);
       const cx = x + lean * (hipY - topY) * 0.85;
       ctx.beginPath();
       ctx.moveTo(cx - topHalf, topY);
@@ -148,9 +151,6 @@ function body(ctx, o) {
       ctx.fill();
       if (out) { ctx.lineWidth = OUT; ctx.strokeStyle = DARK; ctx.stroke(); }
     }
-
-    // ---- 前腿 ----
-    if (dir > 0) leg(hipL, fL, -1); else leg(hipR, fR, 1);
 
     // ---- 头 ----
     ctx.beginPath();
@@ -313,12 +313,12 @@ function calendar(ctx, o) {
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  // 阴影
+  // 阴影（底色用暗色，撕掉的区域不会露出纸面）
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.55)';
-  ctx.shadowBlur = 40;
+  ctx.shadowColor = 'rgba(0,0,0,0.60)';
+  ctx.shadowBlur = 44;
   ctx.shadowOffsetY = 18;
-  fillRR(ctx, x, y, w, h, 8, PAL.paper);
+  fillRR(ctx, x, y, w, h, 8, '#0a1018');
   ctx.restore();
 
   // 裁剪：只保留未撕掉的部分
@@ -370,7 +370,6 @@ function calendar(ctx, o) {
     ctx.beginPath(); ctx.moveTo(gx, py); ctx.lineTo(gx + gw, py); ctx.stroke();
   }
 
-  text(ctx, '一', gx + colW * 0.5, gridTop - h * 0.008, { size: h * 0.036, color: 'rgba(40,45,52,0.55)', font: SERIF });
   for (let i = 0; i < 7; i++) {
     const isSun = i === 6;
     text(ctx, cols[i], gx + colW * (i + 0.5), gridTop - h * 0.008, {
@@ -418,14 +417,12 @@ function calendar(ctx, o) {
     ctx.restore();
   }
 
-  // 星期天列高亮
+  // 星期天列高亮（柔和光晕，不描框）
   if (o.highlight) {
     ctx.save();
-    ctx.globalAlpha = alpha * o.highlight;
-    ctx.strokeStyle = PAL.amber;
-    ctx.lineWidth = Math.max(3, w * 0.008);
-    rr(ctx, gapBase + 2, gridTop - h * 0.03, w / 7 - 4, rowH * 5.4, 10);
-    ctx.stroke();
+    ctx.globalAlpha = alpha * clamp(o.highlight) * 0.9;
+    ctx.fillStyle = rgrad(ctx, gapBase + w / 14, gridTop + rowH * 2.4, 10, w * 0.30, [[0, '#ffd9a0', 0.26], [1, '#ffd9a0', 0]]);
+    ctx.fillRect(gapBase - w * 0.05, gridTop, w * 0.36, rowH * 5.4);
     ctx.restore();
   }
 
@@ -559,9 +556,32 @@ function watch(ctx, o) {
     ctx.beginPath();
     ctx.arc(0, r, r * 0.82, 0, Math.PI * 2);
     ctx.stroke();
-    // 盖内刻字
-    ctx.globalAlpha = alpha * lidA * 0.85;
-    text(ctx, '星期天', 0, r, { size: r * 0.30, color: '#7a5820', font: SERIF, weight: 'bold' });
+    if (open > 0.30) {
+      // 盖内侧刻字（随盖子移动但保持正立）
+      ctx.save();
+      ctx.translate(0, r);
+      ctx.rotate(open * 2.92);
+      ctx.globalAlpha = alpha * lidA * 0.85;
+      text(ctx, '星期天', 0, 0, { size: r * 0.26, color: '#7a5820', font: SERIF, weight: 'bold' });
+      ctx.restore();
+    } else {
+      // 盖外侧小太阳纹
+      ctx.save();
+      ctx.translate(0, r);
+      ctx.strokeStyle = 'rgba(120,82,26,0.55)';
+      ctx.lineWidth = r * 0.035;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+      ctx.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r * 0.38, Math.sin(a) * r * 0.38);
+        ctx.lineTo(Math.cos(a) * r * 0.56, Math.sin(a) * r * 0.56);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -665,28 +685,27 @@ function ledger(ctx, o) {
   ctx.lineTo(x + w / 2 - pad - 14, headY);
   ctx.stroke();
 
-  // 列
+  // 列（5 条边界 → 4 列）
   const left = x - w / 2 + pad + 16;
   const right = x + w / 2 - pad - 16;
-  const cols = [left, left + (right - left) * 0.19, left + (right - left) * 0.40, left + (right - left) * 0.62, left + (right - left) * 0.80];
+  const cols = [0, 0.14, 0.40, 0.63, 1].map((f) => left + (right - left) * f);
   const heads = ['编号', '失物名称', '登记日期', '状态'];
-  const headSize = h * 0.027;
-  ctx.save();
+  const headSize = h * 0.025;
   heads.forEach((t, i) => {
-    const cx = cols[i] + (i === 3 ? (right - cols[3]) / 2 : (cols[i + 1] - cols[i]) / 2);
-    text(ctx, t, cx, headY + h * 0.030, { size: headSize, color: 'rgba(58,42,24,0.75)', font: SERIF });
+    text(ctx, t, (cols[i] + cols[i + 1]) / 2, headY + h * 0.030, {
+      size: headSize, color: 'rgba(58,42,24,0.72)', font: SERIF
+    });
   });
-  ctx.restore();
 
   // 行
   const rowTop = headY + h * 0.075;
   const rowH = h * 0.105;
   const cells = [
-    ['001', '星期天', '10月4日', ''],
-    ['002', '', '', ''],
-    ['003', '', '', ''],
-    ['004', '', '', ''],
-    ['005', '', '', '']
+    ['001', '星期天', '10月4日'],
+    ['002', '', ''],
+    ['003', '', ''],
+    ['004', '', ''],
+    ['005', '', '']
   ];
   const shown = clamp(rows, 0, 5);
   for (let i = 0; i < 5; i++) {
@@ -702,13 +721,16 @@ function ledger(ctx, o) {
     ctx.setLineDash([]);
     if (i + 1 > shown) continue;
     const a = clamp(shown - i, 0, 1);
-    const size = h * (i === 0 ? 0.040 : 0.033);
-    const col = i === 0 ? '#2a1c0c' : 'rgba(42,28,12,0.35)';
+    const size = h * (i === 0 ? 0.030 : 0.026);
+    const col = i === 0 ? '#2a1c0c' : 'rgba(42,28,12,0.30)';
+    const cy2 = ry + rowH * 0.55;
     ctx.save();
     ctx.globalAlpha = a;
-    text(ctx, cells[i][0], cols[0] + (cols[1] - cols[0]) / 2, ry + rowH * 0.55, { size, color: col, font: SERIF });
-    text(ctx, cells[i][1], cols[1] + (cols[2] - cols[1]) / 2, ry + rowH * 0.55, { size: size * 1.05, color: col, font: SERIF, weight: i === 0 ? 'bold' : 'normal' });
-    text(ctx, cells[i][2], cols[2] + (cols[3] - cols[2]) / 2, ry + rowH * 0.55, { size, color: col, font: SERIF });
+    text(ctx, cells[i][0], (cols[0] + cols[1]) / 2, cy2, { size, color: col, font: SERIF, letter: '1px' });
+    text(ctx, cells[i][1], (cols[1] + cols[2]) / 2, cy2, {
+      size: size * 1.15, color: col, font: SERIF, weight: i === 0 ? 'bold' : 'normal'
+    });
+    text(ctx, cells[i][2], (cols[2] + cols[3]) / 2, cy2, { size: size * 0.98, color: col, font: SERIF });
     ctx.restore();
   }
 
@@ -719,9 +741,9 @@ function ledger(ctx, o) {
     ctx.rect(x - w / 2 + pad, y - h / 2 + pad, w - pad * 2, h - pad * 2);
     ctx.clip();
     stamp(ctx, {
-      x: cols[3] + (right - cols[3]) * 0.5,
+      x: (cols[3] + cols[4]) / 2,
       y: rowTop + rowH * 0.52,
-      s: (o.stampS === undefined ? 1 : o.stampS) * 0.94,
+      s: (o.stampS === undefined ? 1 : o.stampS) * 0.76,
       alpha: o.stampA,
       rot: -0.07
     });

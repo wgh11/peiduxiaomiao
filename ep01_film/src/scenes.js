@@ -107,9 +107,21 @@ function shopBack(ctx, t, o = {}) {
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(255,214,150,0.85)';
     ctx.beginPath(); ctx.ellipse(560, 398, 84, 20, 0, 0, Math.PI * 2); ctx.fill();
-    glow(ctx, 560, 400, 190, PAL.amber, 0.5);
+    glow(ctx, 560, 400, 120, PAL.amber, 0.55);
+    // 光锥
+    const cone = ctx.createLinearGradient(0, 390, 0, 1460);
+    cone.addColorStop(0, 'rgba(255,205,135,0.20)');
+    cone.addColorStop(1, 'rgba(255,205,135,0)');
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(492, 396);
+    ctx.lineTo(628, 396);
+    ctx.lineTo(840, 1470);
+    ctx.lineTo(280, 1470);
+    ctx.closePath();
+    ctx.fill();
     // 光池
-    ctx.fillStyle = rgrad(ctx, 560, 1300, 40, 760, [[0, '#ffca7a', 0.16], [1, '#ffca7a', 0]]);
+    ctx.fillStyle = rgrad(ctx, 560, 1300, 40, 700, [[0, '#ffca7a', 0.16], [1, '#ffca7a', 0]]);
     ctx.fillRect(0, 600, W, 900);
     ctx.restore();
   }
@@ -160,39 +172,36 @@ function scene1(ctx, t) {
 
   F.calendar(ctx, {
     x: cx, y: cy, w: cw, h: ch,
-    missing: prog * 0.98,
-    highlight: prog > 0.02 ? (1 - prog) * 0.9 : 0.55
+    missing: prog * 0.98
   });
 
   // 从右侧涌来的黑暗
-  ctx.save();
   const dx = cx + cw * (6 / 7);
-  ctx.globalAlpha = 0.92;
-  ctx.fillStyle = vgrad(ctx, 0, 0, 0, 0, [[0, '#000', 0], [1, '#000', 0]]);
-  const g2 = ctx.createLinearGradient(dx - 120, 0, W, 0);
+  const gx = lerp(cx + cw, dx, prog * 0.98);
+  ctx.save();
+  const g2 = ctx.createLinearGradient(gx - 90, 0, gx + 220, 0);
   g2.addColorStop(0, 'rgba(2,4,8,0)');
-  g2.addColorStop(0.55, 'rgba(2,4,8,0.86)');
+  g2.addColorStop(0.5, 'rgba(2,4,8,0.94)');
   g2.addColorStop(1, 'rgba(2,4,8,1)');
   ctx.fillStyle = g2;
-  ctx.fillRect(dx - 120, 0, W - dx + 140, H);
+  ctx.fillRect(gx - 90, 0, W - gx + 100, H);
   ctx.restore();
 
-  // 触须
-  for (let i = 0; i < 4; i++) {
-    const ph = i * 1.9;
-    const reach = lerp(0.35, 1, prog) * (0.6 + rnd(i) * 0.5);
+  // 几缕吞没的烟
+  for (let i = 0; i < 3; i++) {
     ctx.save();
-    ctx.strokeStyle = 'rgba(2,4,8,0.95)';
-    ctx.lineWidth = 46 - i * 6;
+    ctx.globalAlpha = 0.5 * prog;
+    ctx.strokeStyle = '#03060b';
+    ctx.lineWidth = 13 - i * 3;
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(0,0,0,0.9)';
-    ctx.shadowBlur = 30;
     ctx.beginPath();
-    const sx = W + 40, sy = cy + 120 + i * 170;
-    const ex = dx + 60 + Math.sin(t * 1.4 + ph) * 40;
-    const ey = cy + 160 + i * 190;
-    ctx.moveTo(sx, sy + 40);
-    ctx.bezierCurveTo(sx - 220, sy - 80 + Math.sin(t + ph) * 60, ex + 200 * reach, ey + 120, ex, ey);
+    const y0 = cy + 150 + i * 250;
+    ctx.moveTo(W + 40, y0 + 90);
+    ctx.bezierCurveTo(
+      W - 250, y0 - Math.sin(t * 1.5 + i) * 110,
+      gx + 270, y0 + Math.sin(t * 1.1 + i * 2.1) * 90,
+      gx + 26 + i * 12, y0 - 80
+    );
     ctx.stroke();
     ctx.restore();
   }
@@ -317,12 +326,16 @@ function scene3(ctx, t) {
 
   // 月亮被云遮
   ctx.save();
-  ctx.globalAlpha = 0.5;
-  ctx.beginPath(); ctx.arc(210, 280, 92, 0, Math.PI * 2);
-  ctx.fillStyle = '#dfe7f0'; ctx.fill();
+  glow(ctx, 220, 280, 260, '#cfe0f2', 0.16);
+  ctx.globalAlpha = 0.80;
+  ctx.beginPath(); ctx.arc(220, 280, 86, 0, Math.PI * 2);
+  ctx.fillStyle = '#e6edf6'; ctx.fill();
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = '#0a1424';
+  ctx.beginPath(); ctx.arc(258, 258, 78, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  C.cloud(ctx, 300, 340, 90, '#0d1826');
-  C.cloud(ctx, 120, 430, 70, '#0b1522');
+  C.cloud(ctx, 420, 430, 88, '#0d1826');
+  C.cloud(ctx, 120, 470, 66, '#0b1522');
 
   // 远景楼
   for (let i = 0; i < 6; i++) {
@@ -383,11 +396,13 @@ function scene3(ctx, t) {
   ctx.beginPath();
   ctx.moveTo(120, 640); ctx.lineTo(260, 640); ctx.lineTo(420, 1810); ctx.lineTo(-40, 1810);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#1a2230';
-  ctx.fillRect(180, 620, 12, 640);
-  ctx.beginPath(); ctx.ellipse(186, 610, 78, 26, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#232d3d';
+  ctx.fillRect(180, 620, 14, 700);
+  ctx.fillStyle = 'rgba(255,225,180,0.20)';
+  ctx.fillRect(180, 620, 4, 700);
+  ctx.beginPath(); ctx.ellipse(187, 606, 82, 24, 0, 0, Math.PI * 2);
   ctx.fillStyle = '#e8b76a'; ctx.fill();
-  glow(ctx, 186, 610, 200, PAL.amber, 0.55);
+  glow(ctx, 187, 606, 210, PAL.amber, 0.55);
   ctx.restore();
 
   // 水洼与倒影
@@ -405,111 +420,170 @@ function scene3(ctx, t) {
 
   // 行人
   const walk = smooth(inv(0.2, 4.2, t));
-  const px = lerp(150, 760, walk);
+  const px = lerp(150, 740, walk);
   const step = Math.sin(t * 5.2);
   F.adult(ctx, {
     x: px, y: 1780, h: 720,
-    stride: walk < 0.99 ? step * 0.9 : 0,
-    arms: [0.24, 0.40],
+    stride: walk < 0.99 ? step * 0.7 : 0,
+    armPose: {
+      l: { a1: 0.18, a2: 0.24, m1: 1, m2: 1 },
+      r: { a1: 0.30, a2: 1.05, m1: 1, m2: 1.1 }
+    },
     scarf: PAL.amber,
     face: 'sad',
     flip: true,
-    parts: { body: '#d7cfc0', arm: '#d7cfc0', leg: '#9a8d78', head: PAL.ivory, hair: '#2a2118' },
+    parts: { body: '#e6ddcc', arm: '#e6ddcc', leg: '#c3b49a', head: PAL.ivory, hair: '#2a2118' },
     alpha: 0.98
   });
 
   // 伞
   ctx.save();
+  const ux = px + 66, uy = 1010, ur = 178;
+  ctx.strokeStyle = '#d9cbb4';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(px + 52, 1452);
+  ctx.quadraticCurveTo(ux - 10, 1290, ux, uy + 44);
+  ctx.stroke();
+  // 伞面
+  ctx.beginPath();
+  ctx.arc(ux, uy + 44, ur, Math.PI, 0);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(34,44,60,0.97)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(240,225,200,0.30)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(ux, uy + 44, ur, Math.PI, 0);
+  ctx.stroke();
+  // 伞骨与伞尖
+  ctx.strokeStyle = 'rgba(225,210,186,0.26)';
+  ctx.lineWidth = 3;
+  for (let i = 1; i <= 4; i++) {
+    const a = Math.PI + (i * Math.PI) / 5;
+    ctx.beginPath();
+    ctx.moveTo(ux, uy + 44);
+    ctx.lineTo(ux + Math.cos(a) * ur, uy + 44 + Math.sin(a) * ur);
+    ctx.stroke();
+  }
   ctx.strokeStyle = '#d9cbb4';
   ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.moveTo(px + 26, 1280);
-  ctx.lineTo(px + 26, 1080);
+  ctx.moveTo(ux, uy + 44);
+  ctx.lineTo(ux, uy - 26);
   ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(px + 26, 1110, 150, Math.PI, 0);
-  ctx.fillStyle = 'rgba(38,52,70,0.96)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(240,225,200,0.35)';
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  for (let i = 0; i < 4; i++) {
-    const a = Math.PI + (i + 1) * Math.PI / 5;
-    ctx.beginPath();
-    ctx.moveTo(px + 26 + Math.cos(a) * 150, 1110 + Math.sin(a) * 150);
-    ctx.lineTo(px + 26, 1110);
-    ctx.stroke();
-  }
   ctx.restore();
 
   C.rain(ctx, t, 110, 0.20);
 }
 
+// 地面
+function floor(ctx) {
+  ctx.fillStyle = vgrad(ctx, 0, 1470, W, H - 1470, [[0, '#32261a'], [0.5, '#1d1610'], [1, '#0a0705']]);
+  ctx.fillRect(0, 1470, W, H - 1470);
+  ctx.strokeStyle = 'rgba(0,0,0,0.20)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    const y = 1500 + Math.pow(i / 5, 1.7) * 420;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(COUNTER_X - 10, y); ctx.stroke();
+  }
+}
+
+function shadow(ctx, x, y, rx, ry, a = 0.5) {
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = rgrad(ctx, x, y, 0, rx, [[0, '#000000', 1], [1, '#000000', 0]]);
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// 柜台上的小木箱
+function chest(ctx, x, y, w, h, open) {
+  ctx.save();
+  // 内部
+  ctx.fillStyle = '#140b04';
+  ctx.fillRect(x + 8, y + 30, w - 16, 34);
+  if (open > 0.15) {
+    ctx.save();
+    ctx.globalAlpha = open;
+    ctx.fillStyle = rgrad(ctx, x + w / 2, y + 44, 0, w * 0.55, [[0, '#ffd08a', 0.6], [1, '#ffd08a', 0]]);
+    ctx.fillRect(x - 20, y - 30, w + 40, 130);
+    ctx.restore();
+  }
+  // 箱体
+  fillRR(ctx, x, y + 26, w, h - 26, 6, '#4a2f16');
+  ctx.fillStyle = 'rgba(255,200,130,0.10)';
+  ctx.fillRect(x + 6, y + 34, w - 12, 8);
+  // 盖子（向后翻开）
+  ctx.save();
+  ctx.translate(x, y + 32);
+  ctx.rotate(-open * 0.95);
+  fillRR(ctx, 0, -26, w, 28, 5, '#5b3a1c');
+  ctx.strokeStyle = 'rgba(240,190,120,0.32)';
+  ctx.lineWidth = 2;
+  rr(ctx, 0, -26, w, 28, 5);
+  ctx.stroke();
+  ctx.fillStyle = PAL.amberDeep;
+  ctx.fillRect(w / 2 - 12, 0, 24, 12);
+  ctx.restore();
+  ctx.restore();
+}
+
 // ============ 4. 店内找表 ============
 function scene4(ctx, t) {
   shopBack(ctx, t);
-  cam(ctx, t, 60);
+  cam(ctx, t, 50);
+  floor(ctx);
 
-  const walk = smooth(inv(0.1, 1.0, t));
-  const skX = lerp(760, 700, walk);
-  const openD = smooth(inv(1.1, 1.9, t));
+  const openD = smooth(inv(0.55, 1.60, t));
 
-  // 抽屉（柜台立面上的）
-  ctx.save();
-  const dw = 210, dh = 96;
-  const dx = 560, dy = COUNTER_Y + 120 - 0;
-  fillRR(ctx, dx + openD * 46, dy, dw, dh, 8, '#2b1b0d');
-  ctx.strokeStyle = 'rgba(240,190,120,0.35)';
-  ctx.lineWidth = 3;
-  rr(ctx, dx + openD * 46, dy, dw, dh, 8);
-  ctx.stroke();
-  // 抽屉内部
-  if (openD > 0.02) {
-    ctx.globalAlpha = openD;
-    ctx.fillStyle = '#120a05';
-    ctx.fillRect(dx + 12 + openD * 46, dy + 10, dw - 24, dh - 22);
-    ctx.restore();
-  } else ctx.restore();
+  // 柜台上的小木箱
+  chest(ctx, 560, 1358, 190, 96, openD);
 
-  // 店长
-  F.shopkeeper(ctx, skX, 1810, {
-    lean: 0.12 - openD * 0.20,
+  // 店长（柜台后）
+  F.shopkeeper(ctx, 812, 1760, {
+    lean: 0.10,
     armPose: {
-      l: { a1: lerp(0.3, 1.1, openD), a2: lerp(0.45, 1.5, openD), m1: 1, m2: 1.05 },
-      r: { a1: 0.28, a2: 0.44, m1: 1, m2: 1 }
+      l: { a1: lerp(0.30, 0.14, openD), a2: lerp(0.44, 0.26, openD), m1: 1, m2: 1.05 },
+      r: { a1: 0.26, a2: 0.42, m1: 1, m2: 1 }
     },
     face: 'smile'
   });
 
-  // 顾客（左侧，全身）
-  F.adult(ctx, {
-    x: 240, y: 1850, h: 800,
-    lean: 0.30 * smooth(inv(0.4, 1.4, t)),
-    arms: [0.34, 1.05],
-    armLen: [1, 1.15],
-    scarf: PAL.amber,
-    face: 'sad',
-    parts: { body: '#d9d2c4', arm: '#d9d2c4', leg: '#a1937c', head: PAL.ivory, hair: '#2a2118' }
-  });
-
-  // 柜台（前景，遮住下半）
   counter(ctx, t);
 
-  // 怀表：从抽屉飞到台面
-  const wApp = smooth(inv(1.85, 2.45, t));
+  // 怀表：从木箱滑到台面右侧
+  const wApp = smooth(inv(1.55, 2.30, t));
   if (wApp > 0.02) {
-    const wy = lerp(COUNTER_Y + 130, COUNTER_Y - 48, easeOut(wApp));
-    const wx = lerp(660, 730, easeOut(wApp));
-    const wr = lerp(26, 56, easeOut(wApp));
+    const wx = lerp(655, 884, easeOut(wApp));
+    const wy = lerp(1396, 1412, easeOut(wApp));
+    const wr = lerp(26, 58, easeOut(wApp));
     ctx.save();
     ctx.globalAlpha = wApp;
-    glow(ctx, wx, wy, wr * 2.6, PAL.amber, 0.5 * wApp);
-    F.watch(ctx, { x: wx, y: wy, r: wr, open: 0, chainTo: [wx - 90, wy + 120] });
+    glow(ctx, wx, wy, wr * 2.8, PAL.amber, 0.45 * wApp);
+    F.watch(ctx, { x: wx, y: wy, r: wr, open: 0, chainTo: [wx - 110, wy + 130] });
     ctx.restore();
   }
 
-  // 顾客视线：低头看表（用小高光表示）
-  if (wApp > 0.4) glow(ctx, 730, 1420, 220, PAL.amber, 0.22 * wApp);
+  // 顾客（左前方，全身）
+  shadow(ctx, 220, 1866, 178, 34, 0.55);
+  const leanIn = smooth(inv(0.5, 1.6, t));
+  F.adult(ctx, {
+    x: 220, y: 1852, h: 770,
+    lean: 0.08 + leanIn * 0.14,
+    armPose: {
+      l: { a1: 0.16, a2: 0.22, m1: 1, m2: 1 },
+      r: { a1: 0.48 + leanIn * 0.06, a2: 0.58, m1: 1.05, m2: 1.05 }
+    },
+    scarf: PAL.amber,
+    face: 'sad',
+    parts: { body: '#ded7c8', arm: '#ded7c8', leg: '#a99a83', head: PAL.ivory, hair: '#2a2118' }
+  });
+
+  if (wApp > 0.3) glow(ctx, 884, 1440, 260, PAL.amber, 0.16 * wApp);
 }
 
 // ============ 5. 怀表 → 太阳 ============
@@ -522,44 +596,60 @@ function scene5(ctx, t) {
     [1, `rgba(${lerp(6, 92, warm) | 0},${lerp(10, 44, warm) | 0},${lerp(16, 30, warm) | 0},1)`]
   ]);
   ctx.fillRect(0, 0, W, H);
+  glow(ctx, 560, 900, 780, '#e8a95a', 0.10 + warm * 0.22);
 
-  // 左侧小日历（呼应）
-  F.calendar(ctx, { x: -60, y: 1080, w: 300, h: 400, missing: 0.92, alpha: 0.75 * (1 - warm * 0.6) });
-
-  // 台面
-  ctx.fillStyle = vgrad(ctx, 0, 1330, W, H - 1330, [[0, 'rgba(40,26,14,0.9)'], [1, 'rgba(12,8,4,0.95)']]);
-  ctx.fillRect(0, 1330, W, H - 1330);
-  ctx.strokeStyle = 'rgba(255,210,150,0.30)';
+  // 桌面
+  const TABLE = 1300;
+  ctx.fillStyle = vgrad(ctx, 0, TABLE, W, H - TABLE, [[0, '#3a2717'], [0.35, '#2a1b0f'], [1, '#0c0805']]);
+  ctx.fillRect(0, TABLE, W, H - TABLE);
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 7; i++) {
+    const y = TABLE + 40 + i * 62 + i * i * 2;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(300, y - 6, 700, y + 8, W, y - 4);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,210,150,0.28)';
   ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(0, 1332); ctx.lineTo(W, 1332); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, TABLE + 2); ctx.lineTo(W, TABLE + 2); ctx.stroke();
 
   const open = smooth(inv(0.5, 2.6, t));
   const morph = smooth(inv(3.7, 5.9, t));
 
-  const wx = lerp(560, 760, morph);
-  const wy = lerp(1010, 560, morph);
-  const wr = lerp(120, 232, morph);
+  const wx = lerp(560, 748, morph);
+  const wy = lerp(1176, 560, morph);
+  const wr = lerp(124, 236, morph);
 
-  // 光线爆发
+  // 桌面接触阴影
+  if (morph < 0.9) {
+    shadow(ctx, 560, TABLE + 8, 180 * (1 - morph * 0.6), 26, 0.55 * (1 - morph));
+  }
+
+  // 光线爆发（裁到桌面以上）
   if (open > 0.05) {
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, TABLE);
+    ctx.clip();
     ctx.translate(wx, wy);
-    ctx.rotate(t * 0.4);
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2;
-      const l = wr * (1.6 + 1.6 * open * (0.6 + 0.4 * Math.sin(t * 3 + i)));
+    ctx.rotate(t * 0.25);
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      const l = wr * (1.25 + 1.25 * open * (0.6 + 0.4 * Math.sin(t * 2.6 + i)));
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a - 0.02) * l, Math.sin(a - 0.02) * l);
-      ctx.lineTo(Math.cos(a + 0.02) * l, Math.sin(a + 0.02) * l);
+      ctx.lineTo(Math.cos(a - 0.012) * l, Math.sin(a - 0.012) * l);
+      ctx.lineTo(Math.cos(a + 0.012) * l, Math.sin(a + 0.012) * l);
       ctx.closePath();
-      ctx.fillStyle = rgb(PAL.amberHot, 0.18 * open * (1 - morph * 0.5));
+      ctx.fillStyle = rgb('#ffd9a3', 0.13 * open * (1 - morph * 0.6));
       ctx.fill();
     }
     ctx.restore();
   }
 
-  glow(ctx, wx, wy, wr * 3.4, PAL.amber, 0.55 * (0.4 + open * 0.6));
+  glow(ctx, wx, wy, wr * 3.2, PAL.amber, 0.5 * (0.35 + open * 0.65));
 
   if (morph > 0.02) sunShape(ctx, wx, wy, wr, t, morph);
   if (morph < 0.98) {
@@ -568,17 +658,17 @@ function scene5(ctx, t) {
       open,
       lidA: clamp(1 - morph * 1.8),
       alpha: clamp(1 - morph * 1.1),
-      chainTo: [wx - 260, wy + 300]
+      chainTo: [wx - 300, TABLE + 60]
     });
   }
 
-  // 漂浮尘埃 → 光点
+  // 光尘
   for (let i = 0; i < 26; i++) {
     const px = rnd(i * 3.7) * W;
-    const py = rnd(i * 5.9) * 1300;
+    const py = rnd(i * 5.9) * 1200;
     const tw = 0.35 + 0.65 * Math.sin(t * 2.2 + i * 1.3);
     ctx.save();
-    ctx.globalAlpha = 0.35 * tw * (0.3 + open * 0.7);
+    ctx.globalAlpha = 0.32 * tw * (0.3 + open * 0.7);
     ctx.fillStyle = PAL.amberHot;
     ctx.beginPath(); ctx.arc(px, py - t * 14, 2.6 + rnd(i) * 3, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
@@ -592,18 +682,28 @@ function scene6(ctx, t) {
   ctx.fillRect(0, 0, W, 1300);
   sunShape(ctx, 760, 620, 210, t * 0.6, 1);
 
-  C.cloud(ctx, 210, 380, 78, 'rgba(255,214,180,0.30)');
-  C.cloud(ctx, 900, 300, 64, 'rgba(255,206,170,0.24)');
-  C.cloud(ctx, 560, 220, 52, 'rgba(255,226,196,0.18)');
-  C.cloud(ctx, 330, 620, 60, 'rgba(255,196,150,0.18)');
+  C.cloud(ctx, 210, 380, 78, 'rgba(255,228,204,0.42)');
+  C.cloud(ctx, 900, 300, 64, 'rgba(255,220,190,0.34)');
+  C.cloud(ctx, 560, 220, 52, 'rgba(255,236,212,0.26)');
+  C.cloud(ctx, 330, 620, 60, 'rgba(255,212,170,0.24)');
 
   // 远山
-  ctx.fillStyle = '#4a3a54';
+  ctx.fillStyle = '#5b4150';
   ctx.beginPath();
   ctx.moveTo(0, 1080);
   ctx.quadraticCurveTo(220, 940, 460, 1050);
   ctx.quadraticCurveTo(700, 1140, 1080, 1000);
   ctx.lineTo(1080, 1300); ctx.lineTo(0, 1300);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,190,140,0.10)';
+  ctx.beginPath();
+  ctx.moveTo(0, 1080);
+  ctx.quadraticCurveTo(220, 940, 460, 1050);
+  ctx.quadraticCurveTo(700, 1140, 1080, 1000);
+  ctx.lineTo(1080, 1040);
+  ctx.quadraticCurveTo(700, 1180, 460, 1090);
+  ctx.quadraticCurveTo(220, 985, 0, 1120);
   ctx.closePath();
   ctx.fill();
 
@@ -649,7 +749,7 @@ function scene6(ctx, t) {
   // 站立
   if (standA > 0.01) {
     F.child(ctx, {
-      x: 560, y: 1600, h: 430,
+      x: 560, y: 1520, h: 430,
       alpha: standA,
       arms: [0.30, 1.15],
       scarf: '#e9d2a0',
@@ -661,7 +761,7 @@ function scene6(ctx, t) {
   if (lieA > 0.01) {
     ctx.save();
     ctx.globalAlpha = lieA;
-    ctx.translate(620, 1620);
+    ctx.translate(620, 1450);
     ctx.rotate(-1.42);
     F.child(ctx, {
       x: 0, y: 0, h: 430,
@@ -671,6 +771,23 @@ function scene6(ctx, t) {
       hair: null,
       parts: { body: '#f2dfbe', arm: '#f2dfbe', leg: '#e2c9a2', head: '#ffe3c2' }
     });
+    ctx.restore();
+  }
+
+  // 前景草（制造层次）
+  for (let i = 0; i < 7; i++) {
+    const gx = rnd(i * 9.7) * W;
+    const sway = Math.sin(t * 1.4 + i) * 8;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(52,64,28,0.80)';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    for (let b = -1; b <= 1; b++) {
+      ctx.beginPath();
+      ctx.moveTo(gx + b * 18, 1935);
+      ctx.quadraticCurveTo(gx + b * 28 + sway, 1800, gx + b * 44 + sway * 2, 1700);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -689,51 +806,52 @@ function scene6(ctx, t) {
 // ============ 7. 拒收钱 ============
 function scene7(ctx, t) {
   shopBack(ctx, t, { lamp: 1 });
-  cam(ctx, t, 40);
+  cam(ctx, t, 36);
+  floor(ctx);
 
-  const up = smooth(inv(0.5, 1.4, t));
-  const push = smooth(inv(2.0, 2.9, t));
-  const reject = smooth(inv(2.4, 3.2, t));
+  const up = smooth(inv(0.45, 1.35, t));
+  const push = smooth(inv(1.95, 2.85, t));
+  const reject = smooth(inv(2.35, 3.2, t));
 
-  // 店长靠近
-  const near = smooth(inv(0.2, 1.2, t));
-  const skX = lerp(820, 720, near);
-
-  F.shopkeeper(ctx, skX, 1810, {
-    lean: 0.06 + reject * 0.06,
+  F.shopkeeper(ctx, 812, 1760, {
+    lean: 0.08 + reject * 0.05,
     armPose: {
-      l: { a1: lerp(0.3, 1.05, up) - push * 0.10, a2: lerp(0.4, 1.55, up), m1: 1, m2: 1.05 },
-      r: { a1: 0.3 + Math.sin(t * 9) * 0.18 * reject, a2: 0.55 + Math.sin(t * 9 + 1) * 0.3 * reject, m1: 1, m2: 1 }
+      l: { a1: lerp(0.30, 0.88, up) - push * 0.06, a2: lerp(0.42, 1.20, up), m1: 1, m2: 1.05 },
+      r: { a1: 0.30 + Math.sin(t * 9) * 0.24 * reject, a2: 0.55 + Math.sin(t * 9 + 1) * 0.36 * reject, m1: 1, m2: 1 }
     },
-    face: 'smile'
-  });
-
-  // 顾客
-  F.adult(ctx, {
-    x: 230, y: 1850, h: 800,
-    lean: 0.26,
-    arms: [0.34, 1.0],
-    armLen: [1, 1.2],
-    scarf: PAL.amber,
-    face: 'sad',
-    parts: { body: '#d9d2c4', arm: '#d9d2c4', leg: '#a1937c', head: PAL.ivory, hair: '#2a2118' }
+    face: reject > 0.4 ? 'sad' : 'smile'
   });
 
   counter(ctx, t);
 
-  // 钱包
-  const wx = lerp(300, 640, up) - push * 150;
-  const wy = lerp(1500, 1432, up) - push * 26;
-  F.wallet(ctx, { x: wx, y: wy, w: 250, h: 158, open: up * 0.8 });
+  // 钱包：顾客推过去，店长推回来
+  const wx = lerp(330, 600, up) - push * 82;
+  const wy = lerp(1400, 1372, up) - push * 22;
+  shadow(ctx, wx + 6, wy + 86, 130, 20, 0.45);
+  F.wallet(ctx, { x: wx, y: wy, w: 250, h: 150, open: up * 0.85 });
 
-  // 怀表滑向顾客
-  const ws = smooth(inv(3.4, 4.6, t));
+  // 怀表被推回顾客一侧
+  const ws = smooth(inv(3.3, 4.6, t));
   if (ws > 0.02) {
-    const px = lerp(860, 470, ws);
-    const py = COUNTER_Y - 44;
-    F.watch(ctx, { x: px, y: py, r: 46, open: 0, chainTo: [px - 70, py + 110] });
-    glow(ctx, px, py, 140, PAL.amber, 0.3 * ws);
+    const px = lerp(902, 486, ws);
+    const py = 1402;
+    F.watch(ctx, { x: px, y: py, r: 50, open: 0, chainTo: [px - 80, py + 120] });
+    glow(ctx, px, py, 160, PAL.amber, 0.28 * ws);
   }
+
+  // 顾客（左前，推钱的手）
+  shadow(ctx, 240, 1866, 178, 34, 0.55);
+  F.adult(ctx, {
+    x: 240, y: 1852, h: 770,
+    lean: 0.10,
+    armPose: {
+      l: { a1: 0.16, a2: 0.22, m1: 1, m2: 1 },
+      r: { a1: 0.62 + up * 0.34, a2: 0.66 + up * 0.34, m1: 1.05, m2: 1.05 }
+    },
+    scarf: PAL.amber,
+    face: 'sad',
+    parts: { body: '#ded7c8', arm: '#ded7c8', leg: '#a99a83', head: PAL.ivory, hair: '#2a2118' }
+  });
 }
 
 // ============ 8. 星期天归还 ============
@@ -741,8 +859,15 @@ function scene8(ctx, t) {
   nightBg(ctx, true);
   glow(ctx, 540, 1000, 820, '#c98b3f', 0.14);
 
-  const cw = 520, ch = 660, cx = 540, cy = 1210;
+  const cw = 600, ch = 760, cx = 540, cy = 1150;
   const left = cx - cw / 2, top = cy - ch / 2;
+
+  // 桌面 / 环境
+  ctx.fillStyle = vgrad(ctx, 0, 1560, W, H - 1560, [[0, '#33251a'], [1, '#0a0705']]);
+  ctx.fillRect(0, 1560, W, H - 1560);
+  ctx.strokeStyle = 'rgba(255,210,150,0.18)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, 1562); ctx.lineTo(W, 1562); ctx.stroke();
 
   // 光带飞入
   const fly = smooth(inv(0.35, 1.75, t));
@@ -757,7 +882,7 @@ function scene8(ctx, t) {
   });
 
   const gapX = left + cw * (6.5 / 7);
-  if (fly > 0.01 && fly < 1.01) {
+  if (fly > 0.01 && fly < 0.999) {
     const sx = left - 40, sy = top + ch + 90;
     const px = lerp(sx, gapX, easeInOut(fly));
     const py = lerp(sy, cy, easeInOut(fly));
