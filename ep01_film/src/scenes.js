@@ -586,6 +586,7 @@ function scene3(ctx, t) {
   const walk = smooth(inv(0.2, 4.2, t));
   const px = lerp(150, 740, walk);
   const step = Math.sin(t * 5.2);
+  shadow(ctx, px, 1812, 150, 26, 0.50);
   F.adult(ctx, {
     x: px, y: 1780, h: 720,
     stride: walk < 0.99 ? step * 0.7 : 0,
@@ -637,6 +638,15 @@ function scene3(ctx, t) {
   ctx.moveTo(ux, uy + 44);
   ctx.lineTo(ux, uy - 26);
   ctx.stroke();
+  ctx.restore();
+
+  // 前景景深：右下角的垃圾桶（近景剪影，拉开层次）
+  ctx.save();
+  ctx.fillStyle = '#050a12';
+  fillRR(ctx, 946, 1660, 150, 280, 12, '#050a12');
+  fillRR(ctx, 936, 1636, 170, 34, 8, '#070d16');
+  ctx.fillStyle = 'rgba(255,200,140,0.10)';
+  ctx.fillRect(1000, 1700, 6, 200);
   ctx.restore();
 
   C.rain(ctx, t, 110, 0.20);
@@ -707,11 +717,16 @@ function scene4(ctx, t) {
   // 柜台上的小木箱
   chest(ctx, 560, 1358, 190, 96, openD);
 
-  // 店长（柜台后）
+  // 店长（柜台后）：开箱 → 手探入 → 把表放到台面
+  const wPut = smooth(inv(1.98, 2.55, t));
   F.shopkeeper(ctx, 812, 1760, {
     lean: 0.10,
     armPose: {
-      l: { a1: lerp(0.30, 0.14, openD), a2: lerp(0.44, 0.26, openD), m1: 1, m2: 1.05 },
+      l: {
+        a1: lerp(lerp(0.30, 0.14, openD), 0.06, wPut),
+        a2: lerp(lerp(0.44, 0.26, openD), 0.06, wPut),
+        m1: 1, m2: 1.05
+      },
       r: { a1: 0.26, a2: 0.42, m1: 1, m2: 1 }
     },
     face: 'smile'
@@ -719,12 +734,12 @@ function scene4(ctx, t) {
 
   counter(ctx, t);
 
-  // 怀表：从木箱滑到台面右侧
-  const wApp = smooth(inv(1.55, 2.30, t));
+  // 怀表：握在手里取出，随手下落到台面（接触后才移动）
+  const wApp = smooth(inv(1.50, 1.95, t));
   if (wApp > 0.02) {
-    const wx = lerp(655, 884, easeOut(wApp));
-    const wy = lerp(1396, 1412, easeOut(wApp));
-    const wr = lerp(26, 58, easeOut(wApp));
+    const wx = lerp(640, 742, easeOut(wPut));
+    const wy = lerp(1382, 1406, easeOut(wPut)) - Math.sin(clamp(wPut) * Math.PI) * 18;
+    const wr = lerp(26, 58, easeOut(wPut));
     ctx.save();
     ctx.globalAlpha = wApp;
     glow(ctx, wx, wy, wr * 2.8, PAL.amber, 0.45 * wApp);
@@ -957,6 +972,7 @@ function scene6(ctx, t) {
 
   // 小时候：站着向太阳伸手
   if (kidStand > 0.01) {
+    shadow(ctx, 520, 1450, 105, 17, 0.40 * kidStand);
     const kArm = 2.58 + 0.08 * Math.sin(t * 2.2);
     F.child(ctx, {
       x: 520, y: 1440, h: 430,
@@ -973,6 +989,7 @@ function scene6(ctx, t) {
   // 小时候：躺下，随后躺着挥手
   if (lieA > 0.01) {
     const wave = kidWave * (0.34 + 0.30 * Math.sin(t * 3.1));
+    shadow(ctx, 790, 1446, 190, 24, 0.30 * lieA);
     ctx.save();
     ctx.globalAlpha = lieA;
     ctx.translate(620, 1380);
@@ -997,6 +1014,7 @@ function scene6(ctx, t) {
   const aWalk = (1 - aIn) * Math.sin(t * 5.2) * 0.9;
   const aUp = smooth(inv(2.95, 3.60, t)) * (1 - smooth(inv(5.00, 5.55, t)));
   const aWave = smooth(inv(6.25, 6.85, t)) * (1 - smooth(inv(8.45, 9.00, t)));
+  shadow(ctx, ax, 1482, 155, 26, 0.42);
   F.adult(ctx, {
     x: ax, y: 1470, h: 700,
     stride: aWalk,
@@ -1049,47 +1067,69 @@ function scene7(ctx, t) {
   cam(ctx, t, 36);
   floor(ctx);
 
-  const up = smooth(inv(0.45, 1.35, t));
-  const push = smooth(inv(1.95, 2.85, t));
-  const reject = smooth(inv(2.35, 3.2, t));
+  const up = smooth(inv(0.30, 1.10, t));                          // 顾客把钱包放上柜台
+  const reach = smooth(inv(1.45, 1.98, t));                       // 店长伸手
+  const pushK = smooth(inv(2.02, 3.05, t));                       // 手推动钱包
+  const lift = smooth(inv(3.05, 3.35, t));                        // 手离开钱包
+  const no = smooth(inv(3.35, 3.85, t)) * (1 - smooth(inv(4.05, 4.45, t))); // 摆手
+  const give = smooth(inv(4.15, 5.35, t));                        // 递出怀表
+  const back = smooth(inv(2.55, 3.30, t));                        // 顾客收回手
+
+  // 店长近侧手臂：伸手 → 推 → 抬手 → 摆手 → 递表（角度连续，避免跳变）
+  let a1 = lerp(0.30, 0.16, reach);
+  let a2 = lerp(0.42, 0.30, reach);
+  a1 = lerp(a1, 0.46, pushK); a2 = lerp(a2, 1.05, pushK);
+  a1 = lerp(a1, 0.30, lift); a2 = lerp(a2, 0.42, lift);
+  a1 = lerp(a1, 0.32, no); a2 = lerp(a2, 2.55, no);
+  a1 = lerp(a1, 1.02, give); a2 = lerp(a2, 0.80, give);
+
+  const shX = 812 - 0.062 * 840;
+  const shY = 1760 - 0.77 * 840;
+  const ARM = 0.175 * 840;
+  const handX = shX - ARM * Math.sin(a1) - ARM * Math.sin(a2);
+  const handY = shY + ARM * Math.cos(a1) + ARM * Math.cos(a2);
 
   F.shopkeeper(ctx, 812, 1760, {
-    lean: 0.08 + reject * 0.05,
+    lean: 0.08 + no * Math.sin(t * 16) * 0.04,
     armPose: {
-      l: { a1: lerp(0.30, 0.88, up) - push * 0.06, a2: lerp(0.42, 1.20, up), m1: 1, m2: 1.05 },
-      r: { a1: 0.30 + Math.sin(t * 9) * 0.24 * reject, a2: 0.55 + Math.sin(t * 9 + 1) * 0.36 * reject, m1: 1, m2: 1 }
+      l: { a1, a2, m1: 1, m2: 1 },
+      r: { a1: 0.30 + give * 0.10, a2: 0.50 + give * 0.12, m1: 1, m2: 1 }
     },
-    face: reject > 0.4 ? 'sad' : 'smile'
+    face: no > 0.35 ? 'sad' : 'smile'
   });
 
   counter(ctx, t);
 
-  // 钱包：顾客推过去，店长推回来
-  const wx = lerp(330, 600, up) - push * 82;
-  const wy = lerp(1400, 1372, up) - push * 22;
+  // 钱包：待在台面，直到手真正接触才被推走
+  let wx = lerp(330, 522, up);
+  if (pushK > 0) wx = lerp(wx, handX - 178, pushK);
+  const wy = lerp(1400, 1372, up);
   shadow(ctx, wx + 6, wy + 86, 130, 20, 0.45);
   F.wallet(ctx, { x: wx, y: wy, w: 250, h: 150, open: up * 0.85 });
 
-  // 怀表被推回顾客一侧
-  const ws = smooth(inv(3.3, 4.6, t));
-  if (ws > 0.02) {
-    const px = lerp(902, 486, ws);
-    const py = 1402;
-    F.watch(ctx, { x: px, y: py, r: 50, open: 0, chainTo: [px - 80, py + 120] });
-    glow(ctx, px, py, 160, PAL.amber, 0.28 * ws);
+  // 怀表：握在手里，随手臂一起递到顾客一侧
+  if (give > 0.02) {
+    const watchX = lerp(892, handX - 20, give);
+    const watchY = lerp(1404, handY - 20, give);
+    F.watch(ctx, { x: watchX, y: watchY, r: 50, open: 0, chainTo: [watchX - 80, watchY + 120] });
+    glow(ctx, watchX, watchY, 150, PAL.amber, 0.24 * give);
   }
 
   // 顾客（左前，推钱的手）
   shadow(ctx, 240, 1866, 178, 34, 0.55);
   F.adult(ctx, {
     x: 240, y: 1852, h: 770,
-    lean: 0.10,
+    lean: 0.10 + give * 0.03,
     armPose: {
       l: { a1: 0.16, a2: 0.22, m1: 1, m2: 1 },
-      r: { a1: 0.62 + up * 0.34, a2: 0.66 + up * 0.34, m1: 1.05, m2: 1.05 }
+      r: {
+        a1: 0.62 + up * 0.34 - back * 0.30 + give * 0.22,
+        a2: 0.66 + up * 0.34 - back * 0.20 + give * 0.10,
+        m1: 1.05, m2: 1.05
+      }
     },
     scarf: PAL.amber,
-    face: 'sad',
+    face: t > 5.0 ? 'smile' : 'sad',
     parts: { body: '#ded7c8', arm: '#ded7c8', leg: '#a99a83', head: PAL.ivory, hair: '#2a2118' }
   });
 }
@@ -1118,8 +1158,8 @@ function scene8(ctx, t) {
   F.calendar(ctx, {
     x: left, y: top, w: cw, h: ch,
     missing: Math.max(0.08, missing),
-    fill,
-    highlight: 0.55 + fill * 0.45
+    fill: fill * 0.65,
+    highlight: 0.30 + fill * 0.30
   });
 
   const gapX = left + cw * (6.5 / 7);
@@ -1173,16 +1213,22 @@ function scene9(ctx, t) {
   ctx.fillStyle = vgrad(ctx, 0, 1500, W, H - 1500, [[0, '#1b1410'], [1, '#0a0705']]);
   ctx.fillRect(0, 1500, W, H - 1500);
 
-  const rows = 1 + t * 2.4;
-  const st = smooth(inv(1.2, 1.62, t));
+  const rows = 1;
+  const st = smooth(inv(1.00, 1.42, t));
   const stampS = lerp(1.9, 1, backOutS(st));
+  const zoom = lerp(1.0, 1.30, smooth(inv(0.85, 2.85, t)));
 
+  ctx.save();
+  ctx.translate(540, 1108);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-540, -1108);
   F.ledger(ctx, {
     x: 540, y: 960, w: 900, h: 1380,
     rows,
     stampA: st,
     stampS
   });
+  ctx.restore();
 
   // 台灯光
   ctx.save();

@@ -431,7 +431,7 @@ function calendar(ctx, o) {
   // 补回的发光（先于数字绘制，避免把日期洗白）
   if (o.fill && o.fill > 0.02) {
     ctx.save();
-    ctx.globalAlpha = alpha * clamp(o.fill) * 0.8;
+    ctx.globalAlpha = alpha * clamp(o.fill) * 0.42;
     ctx.fillStyle = rgrad(ctx, gapBase, y + h * 0.5, 0, w * 0.42, [[0, PAL.amberHot, 0.5], [1, PAL.amber, 0]]);
     ctx.fillRect(gapBase - w * 0.42, y, w * 0.42, h);
     ctx.restore();
@@ -460,18 +460,9 @@ function calendar(ctx, o) {
     }
     text(ctx, String(d), cx, cy, {
       size: h * 0.034,
-      color: isSun ? PAL.red : 'rgba(35,40,48,0.82)',
+      color: isSun ? PAL.red : 'rgba(28,32,40,0.92)',
       font: SERIF
     });
-    ctx.restore();
-  }
-
-  // 补回的发光（先于数字绘制，避免把日期洗白）
-  if (o.fill && o.fill > 0.02) {
-    ctx.save();
-    ctx.globalAlpha = alpha * clamp(o.fill) * 0.8;
-    ctx.fillStyle = rgrad(ctx, gapBase, y + h * 0.5, 0, w * 0.42, [[0, PAL.amberHot, 0.5], [1, PAL.amber, 0]]);
-    ctx.fillRect(gapBase - w * 0.42, y, w * 0.42, h);
     ctx.restore();
   }
 
