@@ -379,6 +379,15 @@ function calendar(ctx, o) {
     });
   }
 
+  // 补回的发光（先于数字绘制，避免把日期洗白）
+  if (o.fill && o.fill > 0.02) {
+    ctx.save();
+    ctx.globalAlpha = alpha * clamp(o.fill) * 0.8;
+    ctx.fillStyle = rgrad(ctx, gapBase, y + h * 0.5, 0, w * 0.42, [[0, PAL.amberHot, 0.5], [1, PAL.amber, 0]]);
+    ctx.fillRect(gapBase - w * 0.42, y, w * 0.42, h);
+    ctx.restore();
+  }
+
   // 日期：2026-10-01 是周四（索引 3：一=0）
   const startIdx = 3;
   for (let d = 1; d <= 31; d++) {
@@ -408,10 +417,10 @@ function calendar(ctx, o) {
     ctx.restore();
   }
 
-  // 补回的发光
+  // 补回的发光（先于数字绘制，避免把日期洗白）
   if (o.fill && o.fill > 0.02) {
     ctx.save();
-    ctx.globalAlpha = alpha * clamp(o.fill) * 0.9;
+    ctx.globalAlpha = alpha * clamp(o.fill) * 0.8;
     ctx.fillStyle = rgrad(ctx, gapBase, y + h * 0.5, 0, w * 0.42, [[0, PAL.amberHot, 0.5], [1, PAL.amber, 0]]);
     ctx.fillRect(gapBase - w * 0.42, y, w * 0.42, h);
     ctx.restore();
@@ -420,7 +429,7 @@ function calendar(ctx, o) {
   // 星期天列高亮（柔和光晕，不描框）
   if (o.highlight) {
     ctx.save();
-    ctx.globalAlpha = alpha * clamp(o.highlight) * 0.9;
+    ctx.globalAlpha = alpha * clamp(o.highlight) * 0.55;
     ctx.fillStyle = rgrad(ctx, gapBase + w / 14, gridTop + rowH * 2.4, 10, w * 0.30, [[0, '#ffd9a0', 0.26], [1, '#ffd9a0', 0]]);
     ctx.fillRect(gapBase - w * 0.05, gridTop, w * 0.36, rowH * 5.4);
     ctx.restore();

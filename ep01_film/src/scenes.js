@@ -765,7 +765,7 @@ function scene6(ctx, t) {
     ctx.rotate(-1.42);
     F.child(ctx, {
       x: 0, y: 0, h: 430,
-      arms: [0.55, 0.2],
+      arms: [0.12, 0.20],
       face: 'sleep',
       scarf: '#e9d2a0',
       hair: null,
