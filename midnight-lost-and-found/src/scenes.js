@@ -603,7 +603,7 @@ function shopkeeper(ctx, t, o = {}) {
   ctx.globalAlpha *= alpha;
   ctx.translate(x, y);
   ctx.scale(facing * scale, scale);
-  ctx.fillStyle = 'rgba(44,58,62,0.96)';
+  ctx.fillStyle = 'rgba(56,76,84,0.97)';
   ctx.beginPath();
   ctx.moveTo(-31, -254);
   ctx.lineTo(-40, -142);
@@ -612,12 +612,16 @@ function shopkeeper(ctx, t, o = {}) {
   ctx.quadraticCurveTo(0, -240, -31, -254);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = 'rgba(150,190,198,0.35)';
-  ctx.lineWidth = 2;
+  // 灯光侧边缘，避免围裙在暗背景里糊掉
+  ctx.strokeStyle = 'rgba(186,216,222,0.6)';
+  ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.moveTo(-31, -254); ctx.lineTo(-40, -142); ctx.stroke();
-  ctx.fillStyle = 'rgba(22,32,35,0.9)';
+  ctx.strokeStyle = 'rgba(255,198,132,0.30)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(31, -254); ctx.lineTo(40, -142); ctx.stroke();
+  ctx.fillStyle = 'rgba(24,36,40,0.92)';
   rrect(ctx, -30, -214, 60, 52, 4); ctx.fill();
-  ctx.strokeStyle = 'rgba(201,160,102,0.16)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(201,160,102,0.32)'; ctx.lineWidth = 2;
   rrect(ctx, -30, -214, 60, 52, 4); ctx.stroke();
   // 围裙肩带
   ctx.strokeStyle = 'rgba(44,58,62,0.95)'; ctx.lineWidth = 5;
@@ -639,12 +643,16 @@ export function scene3(ctx, t) {
   ctx.save();
   interior(ctx, t, { glowCell: 18, glowA, cx: 540, cy, zoom });
 
+  // 店长：站在柜台后侧，先画，随后被柜台前沿遮住下半身
+  const lean = smooth(seg(lt, 1.4, 2.5)) * 0.12;
+  shopkeeper(ctx, t, { x: 840, y: 1672, scale: 1.76, lean, arm: { a: 0.92, b: 1.02 } });
+
   counter(ctx, t);
 
-  // 登记册
+  // 登记册（台面上，靠近店长）
   drawLedger(ctx, { x: 760, y: 1392, w: 260, h: 150, rot: -0.05 });
 
-  // 顾客走进来
+  // 顾客走进来（柜台前侧，靠近镜头）
   const cxs = lerp(-120, 280, easeInOut(seg(lt, 0.1, 1.7)));
   const walking = lt < 1.8 ? 1 : 0;
   const reach = smooth(seg(lt, 1.95, 2.65));
@@ -663,10 +671,6 @@ export function scene3(ctx, t) {
       rot: -0.06, hole: 1, holeGlow: 0.75, alpha: rise, label: '星期日',
     });
   }
-
-  // 店长
-  const lean = smooth(seg(lt, 1.4, 2.5)) * 0.12;
-  shopkeeper(ctx, t, { x: 935, y: 1780, scale: 1.88, lean, arm: { a: 0.72, b: 1.0 } });
 
   // 店长回头，看向抽屉墙
   const turn = smooth(seg(lt, 3.3, 4.5));
@@ -884,12 +888,20 @@ export function scene6(ctx, t) {
   ctx.save();
   interior(ctx, t, { warm: 1, glowCell: 18, glowA: 0.18, cx: 540, cy: 1100, zoom });
 
+  // 店长：柜台后侧，先画，之后被柜台前沿遮住下半身
+  const shake = Math.sin(lt * 5.4) * smooth(seg(lt, 1.2, 1.7)) * (1 - smooth(seg(lt, 2.6, 3.0)));
+  const armPush = smooth(seg(lt, 2.9, 3.6));
+  shopkeeper(ctx, t, {
+    x: 840, y: 1672, scale: 1.76, lean: 0.1, headShake: shake * 0.55,
+    arm: { a: lerp(0.58, 0.88, armPush), b: lerp(0.72, 0.98, armPush) },
+  });
+
   counter(ctx, t);
 
   // 登记册
   drawLedger(ctx, { x: 760, y: 1392, w: 260, h: 150, rot: -0.05 });
 
-  // 顾客
+  // 顾客（柜台前侧，靠近镜头）
   drawStick(ctx, {
     x: 280, y: 1780, scale: 2.0, facing: 1, walk: 0, phase: 0,
     lean: 0.03, headDrop: 0.26, time: t, shadow: 0.5,
@@ -901,15 +913,15 @@ export function scene6(ctx, t) {
   const slide = easeInOut(seg(lt, 2.9, 4.0));
   const watchX = lerp(800, 730, slide);
   drawPocketWatch(ctx, {
-    x: watchX, y: 1440, r: 68, rot: -0.12 + slide * 0.22, handA: 1.2,
-    glowA: 0.5 + 0.3 * slide, chain: true,
+    x: watchX, y: 1412, r: 68, rot: -0.12 + slide * 0.22, handA: 1.2,
+    glowA: 0.5 + 0.3 * slide, chain: false,
   });
   // 推表轨迹
   if (slide > 0.01 && slide < 0.99) {
     ctx.save();
     ctx.globalAlpha = 0.22;
     ctx.strokeStyle = '#ffd9a0'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(800, 1440); ctx.lineTo(watchX, 1440); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(800, 1412); ctx.lineTo(watchX, 1412); ctx.stroke();
     ctx.restore();
   }
 
@@ -922,14 +934,6 @@ export function scene6(ctx, t) {
   ctx.globalCompositeOperation = 'screen';
   glow(ctx, 480, 1368, 200, 'rgba(255,198,120,1)', 0.30);
   ctx.restore();
-
-  // 店长
-  const shake = Math.sin(lt * 5.4) * smooth(seg(lt, 1.2, 1.7)) * (1 - smooth(seg(lt, 2.6, 3.0)));
-  const armPush = smooth(seg(lt, 2.9, 3.6));
-  shopkeeper(ctx, t, {
-    x: 935, y: 1780, scale: 1.88, lean: 0.1, headShake: shake * 0.55,
-    arm: { a: lerp(0.6, 0.95, armPush), b: lerp(0.75, 1.15, armPush) },
-  });
 
   // 钱包：放在台面左下角
   const walletUp = smooth(seg(lt, 0.7, 1.5));
