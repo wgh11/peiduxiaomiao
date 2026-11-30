@@ -1,0 +1,8 @@
+{
+  "name": "ep01-missing-sunday",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}
