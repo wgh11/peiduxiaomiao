@@ -44,15 +44,43 @@ function body(ctx, o) {
 
   const draw = (out) => {
     const col = (c) => (out ? DARK : c);
-    const lw = (w) => (out ? w + OUT : w);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    // 带粗细变化的肢体：沿折线生成多边形 + 两端圆头
+    const limbT = (pts, widths, color) => {
+      const n = pts.length;
+      const LL = [], RR = [];
+      for (let i = 0; i < n; i++) {
+        let dx = 0, dy = 0;
+        if (i > 0) { dx += pts[i][0] - pts[i - 1][0]; dy += pts[i][1] - pts[i - 1][1]; }
+        if (i < n - 1) { dx += pts[i + 1][0] - pts[i][0]; dy += pts[i + 1][1] - pts[i][1]; }
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const w = (widths[i] + (out ? OUT * 2 : 0)) / 2;
+        LL.push([pts[i][0] + nx * w, pts[i][1] + ny * w]);
+        RR.push([pts[i][0] - nx * w, pts[i][1] - ny * w]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(LL[0][0], LL[0][1]);
+      for (let i = 1; i < n; i++) ctx.lineTo(LL[i][0], LL[i][1]);
+      for (let i = n - 1; i >= 0; i--) ctx.lineTo(RR[i][0], RR[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = col(color);
+      ctx.fill();
+      if (out) { ctx.lineWidth = OUT; ctx.strokeStyle = DARK; ctx.stroke(); }
+      for (const i of [0, n - 1]) {
+        ctx.beginPath();
+        ctx.arc(pts[i][0], pts[i][1], (widths[i] + (out ? OUT * 2 : 0)) / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
 
     const limb = (pts, w, color) => {
       ctx.beginPath();
       ctx.moveTo(pts[0][0], pts[0][1]);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.lineWidth = lw(w);
+      ctx.lineWidth = out ? w + OUT : w;
       ctx.strokeStyle = col(color);
       ctx.stroke();
     };
@@ -62,58 +90,45 @@ function body(ctx, o) {
       ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
       ctx.fillStyle = col(color);
       ctx.fill();
-      if (out) {
-        ctx.lineWidth = OUT;
-        ctx.strokeStyle = DARK;
-        ctx.stroke();
-      }
     };
 
     // ---- 腿：髋 -> 膝 -> 脚，脚掌前伸 ----
-    const leg = (hip, foot, side) => {
-      const kneeBend = h * 0.016 * side;
+    const leg = (hip, foot, side, back) => {
+      const kneeBend = h * 0.017 * side;
       const kx = lerp(hip[0], foot[0], 0.5) + kneeBend;
-      const ky = lerp(hip[1], foot[1], 0.5) + h * 0.004;
-      limb([hip, [kx, ky], [foot[0], foot[1] - h * 0.012]], h * 0.049, parts.leg);
-      // 脚掌
-      limb([[foot[0], foot[1] - h * 0.012], [foot[0] + dir * h * 0.085, foot[1] - h * 0.004]], h * 0.026, parts.foot);
+      const ky = lerp(hip[1], foot[1], 0.5) + h * 0.006;
+      const legCol = back ? mixDark(parts.leg, 0.30) : parts.leg;
+      const footCol = back ? mixDark(parts.foot, 0.20) : parts.foot;
+      limbT([hip, [kx, ky], [foot[0], foot[1] - h * 0.016]], [h * 0.058, h * 0.048, h * 0.037], legCol);
+      limbT([[foot[0], foot[1] - h * 0.016], [foot[0] + dir * h * 0.090, foot[1] - h * 0.030]], [h * 0.032, h * 0.023], footCol);
     };
 
-    // ---- 手臂 ----
-    const arm = (sh, side, a1, a2, m1, m2) => {
-      const sgn = side;
+    // ---- 手臂：肩粗、腕细 ----
+    const arm = (sh, sgn, a1, a2, m1, m2, back) => {
       const e = [sh[0] + sgn * Math.sin(a1) * h * 0.175 * m1, sh[1] + Math.cos(a1) * h * 0.175 * m1];
-      const w = [e[0] + sgn * Math.sin(a2) * h * 0.175 * m2, e[1] + Math.cos(a2) * h * 0.175 * m2];
-      limb([sh, e], h * 0.047, parts.arm);
-      limb([e, w], h * 0.041, parts.arm);
-      dot(w, h * 0.021, parts.arm);
-      return w;
+      const wr = [e[0] + sgn * Math.sin(a2) * h * 0.175 * m2, e[1] + Math.cos(a2) * h * 0.175 * m2];
+      const armCol = back ? mixDark(parts.arm, 0.22) : parts.arm;
+      limbT([sh, e, wr], [h * 0.056, h * 0.045, h * 0.031], armCol);
+      dot(wr, h * 0.024, armCol);
+      return wr;
     };
 
-    // 后臂 & 后腿（远侧稍暗）
-    const backTint = mixDark(parts.leg, 0.28);
-    const armTint = mixDark(parts.arm, 0.25);
+    // 手臂姿态
     const pose = o.armPose || {};
     const pL = pose.l || { a1: arms[0], a2: arms[1], m1: armLen[0], m2: armLen[1] };
     const pR = pose.r || { a1: arms[0], a2: arms[1], m1: armLen[0], m2: armLen[1] };
 
     // 远侧（先画）
     if (dir > 0) {
-      limb([hipL, [lerp(hipL[0], fL[0], 0.5) - h * 0.016, lerp(hipL[1], fL[1], 0.5)], [fL[0], fL[1] - h * 0.012]], h * 0.046, out ? backTint : mixDark(parts.leg, 0.3));
-      limb([[fL[0], fL[1] - h * 0.012], [fL[0] + dir * h * 0.08, fL[1] - h * 0.004]], h * 0.024, out ? backTint : mixDark(parts.foot, 0.2));
-      limb([shL, [shL[0] - Math.sin(pL.a1) * h * 0.175 * pL.m1, shL[1] + Math.cos(pL.a1) * h * 0.175 * pL.m1]], h * 0.044, out ? armTint : mixDark(parts.arm, 0.22));
-      limb([[shL[0] - Math.sin(pL.a1) * h * 0.175 * pL.m1, shL[1] + Math.cos(pL.a1) * h * 0.175 * pL.m1],
-        [shL[0] - Math.sin(pL.a1) * h * 0.175 * pL.m1 - Math.sin(pL.a2) * h * 0.175 * pL.m2, shL[1] + Math.cos(pL.a1) * h * 0.175 * pL.m1 + Math.cos(pL.a2) * h * 0.175 * pL.m2]], h * 0.039, out ? armTint : mixDark(parts.arm, 0.22));
+      leg(hipL, fL, -1, true);
+      arm(shL, -1, pL.a1, pL.a2, pL.m1, pL.m2, true);
     } else {
-      limb([hipR, [lerp(hipR[0], fR[0], 0.5) + h * 0.016, lerp(hipR[1], fR[1], 0.5)], [fR[0], fR[1] - h * 0.012]], h * 0.046, out ? backTint : mixDark(parts.leg, 0.3));
-      limb([[fR[0], fR[1] - h * 0.012], [fR[0] + dir * h * 0.08, fR[1] - h * 0.004]], h * 0.024, out ? backTint : mixDark(parts.foot, 0.2));
-      limb([shR, [shR[0] + Math.sin(pR.a1) * h * 0.175 * pR.m1, shR[1] + Math.cos(pR.a1) * h * 0.175 * pR.m1]], h * 0.044, out ? armTint : mixDark(parts.arm, 0.22));
-      limb([[shR[0] + Math.sin(pR.a1) * h * 0.175 * pR.m1, shR[1] + Math.cos(pR.a1) * h * 0.175 * pR.m1],
-        [shR[0] + Math.sin(pR.a1) * h * 0.175 * pR.m1 + Math.sin(pR.a2) * h * 0.175 * pR.m2, shR[1] + Math.cos(pR.a1) * h * 0.175 * pR.m1 + Math.cos(pR.a2) * h * 0.175 * pR.m2]], h * 0.039, out ? armTint : mixDark(parts.arm, 0.22));
+      leg(hipR, fR, 1, true);
+      arm(shR, 1, pR.a1, pR.a2, pR.m1, pR.m2, true);
     }
 
     // ---- 前腿（先于躯干绘制，髋部被躯干压住） ----
-    if (dir > 0) leg(hipR, fR, 1); else leg(hipL, fL, -1);
+    if (dir > 0) leg(hipR, fR, 1, false); else leg(hipL, fL, -1, false);
 
     // ---- 躯干（带肩宽的梯形） ----
     ctx.beginPath();

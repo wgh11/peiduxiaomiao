@@ -225,10 +225,76 @@ function scene1(ctx, t) {
 // ============ 2. 循环工作 ============
 function scene2(ctx, t) {
   nightBg(ctx);
-  glow(ctx, 540, 300, 760, '#2b4c70', 0.22);
+  glow(ctx, 540, 300, 760, '#2b4c70', 0.20);
+
+  // 天花板的冷光（不画灯管，避免与角标打架）
+  ctx.save();
+  ctx.fillStyle = vgrad(ctx, 0, 0, W, 520, [[0, 'rgba(150,190,225,0.10)'], [1, 'rgba(150,190,225,0)']]);
+  ctx.fillRect(0, 0, W, 520);
+  // 隔断缝
+  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+  ctx.lineWidth = 3;
+  [352, 1024].forEach((sx) => {
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, 1500); ctx.stroke();
+  });
+  ctx.restore();
+
+  // 左侧软木板：钉着的单据
+  ctx.save();
+  const pb = { x: 40, y: 620, w: 258, h: 402 };
+  fillRR(ctx, pb.x, pb.y, pb.w, pb.h, 8, '#5c4630');
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+  ctx.lineWidth = 4;
+  rr(ctx, pb.x + 6, pb.y + 6, pb.w - 12, pb.h - 12, 6);
+  ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    ctx.save();
+    ctx.translate(pb.x + 56 + (i % 2) * 96, pb.y + 70 + i * 118);
+    ctx.rotate((rnd(i * 5.1) - 0.5) * 0.16);
+    ctx.fillStyle = '#e9dfc8';
+    ctx.fillRect(-46, -56, 92, 112);
+    ctx.fillStyle = 'rgba(60,60,60,0.30)';
+    for (let l = 0; l < 5; l++) ctx.fillRect(-34, -38 + l * 17, 68 - (l % 2) * 20, 5);
+    ctx.fillStyle = PAL.red;
+    ctx.beginPath(); ctx.arc(0, -50, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 右侧窗：城市夜景
+  ctx.save();
+  const wn = { x: 690, y: 220, w: 330, h: 440 };
+  ctx.fillStyle = '#081321';
+  ctx.fillRect(wn.x, wn.y, wn.w, wn.h);
+  for (let i = 0; i < 5; i++) {
+    const bx = wn.x + 6 + i * 66;
+    const bh = 130 + rnd(i * 7.3) * 190;
+    ctx.fillStyle = i % 2 ? '#122033' : '#0d1929';
+    ctx.fillRect(bx, wn.y + wn.h - bh, 56, bh);
+    for (let j = 0; j < 7; j++) {
+      if (rnd(i * 13 + j * 3.7) > 0.55) {
+        ctx.fillStyle = 'rgba(240,190,110,0.34)';
+        ctx.fillRect(bx + 10 + (j % 2) * 26, wn.y + wn.h - bh + 16 + j * 26, 15, 15);
+      }
+    }
+  }
+  glow(ctx, wn.x + wn.w - 66, wn.y + 74, 96, '#cfe0f2', 0.20);
+  ctx.beginPath(); ctx.arc(wn.x + wn.w - 66, wn.y + 74, 24, 0, Math.PI * 2);
+  ctx.fillStyle = '#e2eaf4'; ctx.fill();
+  ctx.fillStyle = 'rgba(150,190,230,0.05)';
+  ctx.fillRect(wn.x, wn.y, wn.w, wn.h);
+  ctx.strokeStyle = '#27323f';
+  ctx.lineWidth = 16;
+  ctx.strokeRect(wn.x - 8, wn.y - 8, wn.w + 16, wn.h + 16);
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(wn.x + wn.w / 2, wn.y); ctx.lineTo(wn.x + wn.w / 2, wn.y + wn.h);
+  ctx.moveTo(wn.x, wn.y + wn.h * 0.52); ctx.lineTo(wn.x + wn.w, wn.y + wn.h * 0.52);
+  ctx.stroke();
+  ctx.restore();
 
   // 墙上的巨大时钟
-  const kx = 540, ky = 360, kr = 208;
+  const kx = 396, ky = 352, kr = 192;
   ctx.save();
   ctx.beginPath(); ctx.arc(kx, ky, kr, 0, Math.PI * 2);
   ctx.fillStyle = '#0d1622'; ctx.fill();
@@ -264,9 +330,9 @@ function scene2(ctx, t) {
   // 飘过的星期标签
   for (let i = 0; i < 7; i++) {
     const p = ((t * 0.24 + i / 7) % 1);
-    const y = 1520 - p * 1150;
+    const y = 1630 - p * 720;
     ctx.save();
-    ctx.globalAlpha = 0.16 * Math.sin(p * Math.PI);
+    ctx.globalAlpha = 0.09 * Math.sin(p * Math.PI);
     text(ctx, ['周一', '周二', '周三', '周四', '周五', '周六', '周一'][i], 120 + (i % 3) * 300, y, {
       size: 78, color: PAL.ivory, font: C.SERIF, weight: 'bold'
     });
@@ -324,15 +390,14 @@ function scene3(ctx, t) {
   glow(ctx, 880, 560, 520, '#e0a34e', 0.30);
   glow(ctx, 200, 300, 420, '#2f4f74', 0.20);
 
-  // 月亮被云遮
+  // 月亮（真正的月牙：反向圆挖洞）
   ctx.save();
-  glow(ctx, 220, 280, 260, '#cfe0f2', 0.16);
-  ctx.globalAlpha = 0.80;
-  ctx.beginPath(); ctx.arc(220, 280, 86, 0, Math.PI * 2);
-  ctx.fillStyle = '#e6edf6'; ctx.fill();
-  ctx.globalAlpha = 0.9;
-  ctx.fillStyle = '#0a1424';
-  ctx.beginPath(); ctx.arc(258, 258, 78, 0, Math.PI * 2); ctx.fill();
+  glow(ctx, 220, 280, 250, '#cfe0f2', 0.16);
+  ctx.beginPath();
+  ctx.arc(220, 280, 86, 0, Math.PI * 2);
+  ctx.arc(258, 258, 78, 0, Math.PI * 2, true);
+  ctx.fillStyle = 'rgba(230,237,246,0.92)';
+  ctx.fill('evenodd');
   ctx.restore();
   C.cloud(ctx, 420, 430, 88, '#0d1826');
   C.cloud(ctx, 120, 470, 66, '#0b1522');
@@ -372,11 +437,24 @@ function scene3(ctx, t) {
   ctx.strokeStyle = '#2a1b0f';
   ctx.lineWidth = 18;
   ctx.strokeRect(doorX, doorY, doorW, doorH);
-  // 室内剪影：货架
-  ctx.fillStyle = 'rgba(60,32,10,0.5)';
-  ctx.fillRect(doorX + 30, doorY + doorH * 0.55, doorW - 60, 12);
-  ctx.fillRect(doorX + 60, doorY + doorH * 0.40, 46, doorH * 0.15);
-  ctx.fillRect(doorX + 180, doorY + doorH * 0.32, 60, doorH * 0.23);
+  // 室内剪影：货架 + 吊灯
+  ctx.fillStyle = 'rgba(60,32,10,0.45)';
+  ctx.fillRect(doorX + 28, doorY + doorH * 0.54, doorW - 56, 10);
+  ctx.fillRect(doorX + 28, doorY + doorH * 0.76, doorW - 56, 10);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillRect(doorX + 48 + i * 64, doorY + doorH * 0.54 - 32, 26, 32);
+    ctx.fillRect(doorX + 44 + i * 64, doorY + doorH * 0.76 - 42, 34, 42);
+  }
+  ctx.strokeStyle = 'rgba(60,32,10,0.45)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(doorX + doorW / 2, doorY);
+  ctx.lineTo(doorX + doorW / 2, doorY + 66);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(doorX + doorW / 2, doorY + 84, 20, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,244,214,0.80)';
+  ctx.fill();
   ctx.restore();
 
   // 门口光池
@@ -418,6 +496,39 @@ function scene3(ctx, t) {
     ctx.restore();
   }
 
+  // 湿地面反光（竖直拉长的灯光倒影）
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  [[doorX + doorW / 2, 340, 'rgba(255,186,105,0.17)'], [186, 210, 'rgba(255,214,150,0.12)']].forEach(([sx, wd, colr]) => {
+    const g = ctx.createLinearGradient(0, 1440, 0, 1900);
+    g.addColorStop(0, colr);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(sx - wd / 2, 1440, wd, 460);
+  });
+  ctx.restore();
+
+  // 雨滴涟漪
+  for (let i = 0; i < 12; i++) {
+    const ph = (t * 0.8 + i * 0.37) % 1;
+    const rx = 60 + rnd(i * 9.1) * 940;
+    const ry = 1480 + rnd(i * 4.3) * 380;
+    ctx.save();
+    ctx.globalAlpha = (1 - ph) * 0.18;
+    ctx.strokeStyle = '#bcd3ea';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, 6 + ph * 46, 2 + ph * 13, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 地面雾
+  ctx.save();
+  ctx.fillStyle = vgrad(ctx, 0, 1330, W, 460, [[0, 'rgba(130,160,190,0)'], [0.55, 'rgba(130,160,190,0.07)'], [1, 'rgba(130,160,190,0)']]);
+  ctx.fillRect(0, 1330, W, 460);
+  ctx.restore();
+
   // 行人
   const walk = smooth(inv(0.2, 4.2, t));
   const px = lerp(150, 740, walk);
@@ -438,13 +549,13 @@ function scene3(ctx, t) {
 
   // 伞
   ctx.save();
-  const ux = px + 66, uy = 1010, ur = 178;
+  const ux = px + 122, uy = 1010, ur = 178;
   ctx.strokeStyle = '#d9cbb4';
   ctx.lineWidth = 7;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(px + 52, 1452);
-  ctx.quadraticCurveTo(ux - 10, 1290, ux, uy + 44);
+  ctx.moveTo(px + 88, 1440);
+  ctx.quadraticCurveTo(ux - 16, 1260, ux, uy + 44);
   ctx.stroke();
   // 伞面
   ctx.beginPath();
@@ -615,6 +726,49 @@ function scene5(ctx, t) {
   ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(0, TABLE + 2); ctx.lineTo(W, TABLE + 2); ctx.stroke();
 
+  // 桌边小物：失物吊牌 / 铜钥匙
+  shadow(ctx, 300, 1306, 96, 16, 0.5);
+  ctx.save();
+  ctx.translate(300, 1238);
+  ctx.rotate(-0.12);
+  ctx.strokeStyle = '#c9b78f';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(46, 26);
+  ctx.quadraticCurveTo(70, 40, 96, 58);
+  ctx.stroke();
+  fillRR(ctx, -74, -36, 120, 80, 8, '#efe4cd');
+  ctx.strokeStyle = 'rgba(90,70,40,0.42)';
+  ctx.lineWidth = 2;
+  rr(ctx, -74, -36, 120, 80, 8);
+  ctx.stroke();
+  text(ctx, '001', -14, -10, { size: 26, color: '#5b4630', font: C.SERIF, weight: 'bold' });
+  text(ctx, '失物', -14, 18, { size: 17, color: 'rgba(91,70,48,0.78)', font: C.SERIF });
+  ctx.restore();
+
+  shadow(ctx, 836, 1300, 88, 14, 0.45);
+  ctx.save();
+  ctx.translate(836, 1272);
+  ctx.rotate(0.22);
+  ctx.strokeStyle = '#c8a24a';
+  ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.arc(-48, 0, 20, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(-28, 0); ctx.lineTo(58, 0); ctx.stroke();
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(40, 0); ctx.lineTo(40, 18);
+  ctx.moveTo(56, 0); ctx.lineTo(56, 12);
+  ctx.stroke();
+  ctx.restore();
+
+  // 台面暖光与倒影
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = rgrad(ctx, 560, TABLE + 40, 20, 430, [[0, '#ffcf8a', 0.11], [1, '#ffcf8a', 0]]);
+  ctx.fillRect(120, TABLE, 860, 380);
+  ctx.restore();
+
   const open = smooth(inv(0.5, 2.6, t));
   const morph = smooth(inv(3.7, 5.9, t));
 
@@ -658,7 +812,7 @@ function scene5(ctx, t) {
       open,
       lidA: clamp(1 - morph * 1.8),
       alpha: clamp(1 - morph * 1.1),
-      chainTo: [wx - 300, TABLE + 60]
+      chainTo: [318, 1256]
     });
   }
 
